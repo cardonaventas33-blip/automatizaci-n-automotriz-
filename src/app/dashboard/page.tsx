@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, isStatus, statusInfo } from "@/lib/status";
-import { signOut } from "@/app/login/actions";
+import Link from "next/link";
+import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 
 export const metadata: Metadata = {
   title: "Panel · Seguimiento de Taller",
@@ -14,8 +15,8 @@ type SearchParams = Promise<{ q?: string | string[]; estado?: string | string[] 
 export default function DashboardPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-1 flex-col">
-      <Suspense fallback={<HeaderSkeleton />}>
-        <Header />
+      <Suspense fallback={<AppHeaderSkeleton />}>
+        <AppHeader />
       </Suspense>
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <Suspense fallback={<ListSkeleton />}>
@@ -23,33 +24,6 @@ export default function DashboardPage({ searchParams }: { searchParams: SearchPa
         </Suspense>
       </main>
     </div>
-  );
-}
-
-async function Header() {
-  const user = await requireStaff();
-  return (
-    <header className="bg-navy text-paper">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-        <p className="font-display text-lg font-semibold">
-          Seguimiento de <span className="text-amber">Taller</span>
-        </p>
-        <div className="flex items-center gap-3">
-          <div className="hidden text-right sm:block">
-            <p className="text-sm font-medium">{user.name}</p>
-            <p className="text-xs text-slate-400">{user.role === "admin" ? "Administrador" : "Asesor"}</p>
-          </div>
-          <form action={signOut}>
-            <button
-              type="submit"
-              className="min-h-11 rounded-lg px-4 text-sm font-medium text-paper ring-1 ring-slate-600 transition hover:bg-ink"
-            >
-              Salir
-            </button>
-          </form>
-        </div>
-      </div>
-    </header>
   );
 }
 
@@ -91,10 +65,18 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
 
   return (
     <>
-      <section aria-label="Resumen" className="grid grid-cols-2 gap-3 sm:max-w-md">
-        <Kpi label="En planta" value={inPlant.count ?? 0} />
-        <Kpi label="Nuevos hoy" value={newToday.count ?? 0} />
-      </section>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section aria-label="Resumen" className="grid grid-cols-2 gap-3 sm:w-md">
+          <Kpi label="En planta" value={inPlant.count ?? 0} />
+          <Kpi label="Nuevos hoy" value={newToday.count ?? 0} />
+        </section>
+        <Link
+          href="/vehicle/new"
+          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-amber px-6 text-lg font-semibold text-navy shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+        >
+          <span aria-hidden="true" className="text-2xl leading-none">+</span> Nueva recepción
+        </Link>
+      </div>
 
       <form className="flex flex-col gap-3 sm:flex-row" role="search">
         <label className="sr-only" htmlFor="q">Buscar por placa</label>
@@ -136,7 +118,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
             {q || estado ? "No hay vehículos con esa búsqueda" : "Todavía no hay vehículos en planta"}
           </p>
           <p className="mt-1 text-slate-600">
-            {q || estado ? "Prueba con otra placa o quita el filtro." : "En la siguiente fase podrás registrar la primera recepción."}
+            {q || estado ? "Prueba con otra placa o quita el filtro." : "Toca «Nueva recepción» para registrar el primero."}
           </p>
         </div>
       ) : (
@@ -144,7 +126,11 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
           {vehicles.map((v) => {
             const s = statusInfo(v.status);
             return (
-              <li key={v.id} className="flex flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+              <li key={v.id}>
+                <Link
+                  href={`/vehicle/${v.id}`}
+                  className="flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md hover:ring-slate-300 active:scale-[0.99]"
+                >
                 <div className="flex items-start justify-between gap-3">
                   <p className="rounded-md bg-amber px-2.5 py-1 font-display text-lg font-semibold tracking-wider text-navy">
                     {v.placa}
@@ -161,6 +147,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
                   Ingresó el{" "}
                   {new Date(v.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" })}
                 </p>
+                </Link>
               </li>
             );
           })}
@@ -177,10 +164,6 @@ function Kpi({ label, value }: { label: string; value: number }) {
       <p className="font-display text-3xl font-semibold text-navy tabular-nums">{value}</p>
     </div>
   );
-}
-
-function HeaderSkeleton() {
-  return <div className="h-[76px] bg-navy" aria-hidden="true" />;
 }
 
 function ListSkeleton() {

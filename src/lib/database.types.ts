@@ -134,7 +134,26 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      create_reception: {
+        Args: {
+          p_placa: string;
+          p_brand: string;
+          p_model: string;
+          p_year: number | null;
+          p_mileage: number | null;
+          p_body_type: string;
+          p_customer_name: string;
+          p_customer_whatsapp: string;
+          p_customer_email: string;
+        };
+        Returns: string;
+      };
+      receive_again: {
+        Args: { p_vehicle_id: string; p_mileage: number | null };
+        Returns: string;
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };
