@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
@@ -172,6 +172,30 @@ export default function Scene({
   onSelect,
   interactive = true,
 }: SceneProps) {
+  // Giro 360° automático: se detiene al tocar/arrastrar o al elegir una zona, y vuelve tras unos segundos quieto.
+  const [paused, setPaused] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => {
+      mq.removeEventListener("change", update);
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
+  const stopSpin = () => {
+    if (timer.current) clearTimeout(timer.current);
+    setPaused(true);
+  };
+  const resumeSpinLater = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPaused(false), 5000);
+  };
+  const spinning = !paused && !selected && !reducedMotion;
+
   return (
     <div className="relative h-full w-full">
       <Canvas
@@ -195,6 +219,8 @@ export default function Scene({
           intensity={0.6}
           color="#60a5fa"
         />
+        {/* Luz del otro lado, para que el carro se vea bien en todo el giro de 360° */}
+        <directionalLight position={[-3, 6, -7]} intensity={1.3} />
 
         {/* Reflejos de estudio hechos en código (no se descarga nada) */}
         <Environment resolution={256}>
@@ -222,6 +248,7 @@ export default function Scene({
             position={[0, 1, 6]}
             scale={[8, 1, 1]}
           />
+          <Lightformer intensity={1} position={[0, 1.5, -6]} rotation-y={Math.PI} scale={[8, 1.5, 1]} />
         </Environment>
 
         <Suspense fallback={null}>
@@ -258,9 +285,11 @@ export default function Scene({
           maxDistance={13}
           minPolarAngle={0.75}
           maxPolarAngle={1.45}
-          minAzimuthAngle={-0.9}
-          maxAzimuthAngle={1.9}
           enableDamping
+          autoRotate={spinning}
+          autoRotateSpeed={1.4}
+          onStart={stopSpin}
+          onEnd={resumeSpinLater}
         />
       </Canvas>
       <a
