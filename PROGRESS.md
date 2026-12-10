@@ -89,7 +89,7 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Pantalla de error (`src/app/error.tsx`) que muestra la causa en vez de "This page couldn't load".
 
 ## Falta
-- Revisar por qué "Usuarios" falló en el iPhone (en el computador funciona); la pantalla de error nueva dirá la causa.
+- (Resuelto) "Usuarios" falló una vez en el iPhone; después de publicar la pantalla de error abrió bien. Si vuelve, la pantalla dirá la causa.
 - Que cada asesor pueda cambiar su propia contraseña (hoy recibe una temporal del admin).
 - Fase 6 en adelante (ver `docs/PLANO.md`, sección 8).
 - Borrar los carros de prueba cuando haya datos reales.
