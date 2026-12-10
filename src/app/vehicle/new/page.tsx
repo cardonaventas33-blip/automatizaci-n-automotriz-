@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 import { ReceptionForm } from "./reception-form";
 
 export const metadata: Metadata = {
-  title: "Recepción rápida · Seguimiento de Taller",
+  title: "Recepción y diagnóstico 3D · Seguimiento Taller",
 };
 
 export default function NewVehiclePage() {
@@ -14,13 +13,10 @@ export default function NewVehiclePage() {
       <Suspense fallback={<AppHeaderSkeleton />}>
         <AppHeader />
       </Suspense>
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
         <div>
-          <Link href="/dashboard" className="inline-flex min-h-11 items-center text-sm font-medium text-slate-600 hover:text-navy">
-            ← Volver al panel
-          </Link>
-          <h1 className="font-display text-3xl font-semibold text-navy">Recepción rápida</h1>
-          <p className="mt-1 text-slate-600">Empieza por la placa: si el carro ya estuvo aquí, te lo mostramos.</p>
+          <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">Recepción rápida</h1>
+          <p className="mt-1 text-slate-400">Empieza por la placa. Luego marca en el carro lo que necesita.</p>
         </div>
         <ReceptionForm />
       </main>

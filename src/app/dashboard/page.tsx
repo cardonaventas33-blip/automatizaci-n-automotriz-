@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES, isStatus, statusInfo } from "@/lib/status";
-import Link from "next/link";
-import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
+import { btnPrimary, card, input } from "@/lib/ui";
 
 export const metadata: Metadata = {
-  title: "Panel · Seguimiento de Taller",
+  title: "Panel de control · Seguimiento Taller",
 };
 
 type SearchParams = Promise<{ q?: string | string[]; estado?: string | string[] }>;
@@ -18,7 +19,7 @@ export default function DashboardPage({ searchParams }: { searchParams: SearchPa
       <Suspense fallback={<AppHeaderSkeleton />}>
         <AppHeader />
       </Suspense>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <Suspense fallback={<ListSkeleton />}>
           <VehicleBoard searchParams={searchParams} />
         </Suspense>
@@ -31,11 +32,17 @@ function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
+/** Medianoche de hoy en Colombia (UTC-5), sin importar dónde corra el servidor. */
+function startOfTodayBogota() {
+  const now = new Date(Date.now() - 5 * 3600_000);
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 5));
+}
+
 async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
   await requireStaff();
   const params = await searchParams;
   // Limpiamos lo que llega en la dirección antes de usarlo en la consulta
-  const q = (first(params.q) ?? "").toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ ]/g, "").trim().slice(0, 40);
+  const q = (first(params.q) ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   const estadoRaw = first(params.estado);
   const estado = isStatus(estadoRaw) ? estadoRaw : "";
 
@@ -43,81 +50,80 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
 
   let query = supabase
     .from("vehicles")
-    .select("id, placa, brand, model, year, status, created_at, customer:customers(name)")
+    .select("id, placa, brand, model, year, status, created_at, customer:customers(name), service_items(count)")
     .order("created_at", { ascending: false })
     .limit(100);
 
-  if (q) query = query.ilike("placa", `%${q.replace(/ /g, "")}%`);
+  if (q) query = query.ilike("placa", `%${q}%`);
   if (estado) query = query.eq("status", estado);
   else query = query.neq("status", "entregado");
 
-  const startOfDay = new Date();
-  startOfDay.setHours(0, 0, 0, 0);
-
-  const [{ data: vehicles, error }, inPlant, newToday] = await Promise.all([
+  const [{ data: vehicles, error }, inPlant, newToday, diag] = await Promise.all([
     query,
     supabase.from("vehicles").select("id", { count: "exact", head: true }).neq("status", "entregado"),
     supabase
       .from("vehicles")
       .select("id", { count: "exact", head: true })
-      .gte("created_at", startOfDay.toISOString()),
+      .gte("created_at", startOfTodayBogota().toISOString()),
+    supabase.from("vehicles").select("id", { count: "exact", head: true }).eq("status", "en_diagnostico"),
   ]);
 
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <section aria-label="Resumen" className="grid grid-cols-2 gap-3 sm:w-md">
-          <Kpi label="En planta" value={inPlant.count ?? 0} />
-          <Kpi label="Nuevos hoy" value={newToday.count ?? 0} />
-        </section>
-        <Link
-          href="/vehicle/new"
-          className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg bg-amber px-6 text-lg font-semibold text-navy shadow-sm transition hover:brightness-105 active:scale-[0.98]"
-        >
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">Panel de control</h1>
+          <p className="mt-1 text-slate-400">Vehículos en planta y su estado.</p>
+        </div>
+        <Link href="/vehicle/new" className={`${btnPrimary} min-h-14 px-6 text-lg`}>
           <span aria-hidden="true" className="text-2xl leading-none">+</span> Nueva recepción
         </Link>
       </div>
 
+      <section aria-label="Resumen" className="grid grid-cols-3 gap-3 sm:max-w-2xl">
+        <Kpi label="En planta" value={inPlant.count ?? 0} />
+        <Kpi label="Nuevos hoy" value={newToday.count ?? 0} accent />
+        <Kpi label="En diagnóstico" value={diag.count ?? 0} />
+      </section>
+
       <form className="flex flex-col gap-3 sm:flex-row" role="search">
-        <label className="sr-only" htmlFor="q">Buscar por placa</label>
+        <label className="sr-only" htmlFor="q">
+          Buscar por placa
+        </label>
         <input
           id="q"
           name="q"
           defaultValue={q}
           placeholder="Buscar por placa (ej. ABC123)"
           autoComplete="off"
-          className="min-h-12 flex-1 rounded-lg border border-slate-300 bg-white px-4 text-base uppercase outline-none placeholder:normal-case focus:border-navy focus:ring-2 focus:ring-amber/60"
+          className={`${input} flex-1 uppercase placeholder:normal-case`}
         />
-        <label className="sr-only" htmlFor="estado">Filtrar por estado</label>
-        <select
-          id="estado"
-          name="estado"
-          defaultValue={estado}
-          className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 text-base outline-none focus:border-navy focus:ring-2 focus:ring-amber/60"
-        >
+        <label className="sr-only" htmlFor="estado">
+          Filtrar por estado
+        </label>
+        <select id="estado" name="estado" defaultValue={estado} className={`${input} sm:w-56`}>
           <option value="">En planta (todos)</option>
           {STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
           ))}
         </select>
-        <button
-          type="submit"
-          className="min-h-12 rounded-lg bg-navy px-6 font-semibold text-paper transition hover:bg-ink active:scale-[0.98]"
-        >
+        <button type="submit" className={`${btnPrimary} px-6`}>
           Buscar
         </button>
       </form>
 
       {error ? (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-red-800 ring-1 ring-red-200">
+        <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-red-300">
           No pudimos cargar los vehículos. Intenta de nuevo en un momento.
         </p>
       ) : !vehicles || vehicles.length === 0 ? (
-        <div className="rounded-2xl bg-white p-10 text-center ring-1 ring-slate-200">
-          <p className="font-display text-lg font-semibold text-navy">
+        <div className={`${card} p-10 text-center`}>
+          <p className="font-display text-lg font-semibold text-white">
             {q || estado ? "No hay vehículos con esa búsqueda" : "Todavía no hay vehículos en planta"}
           </p>
-          <p className="mt-1 text-slate-600">
+          <p className="mt-1 text-slate-400">
             {q || estado ? "Prueba con otra placa o quita el filtro." : "Toca «Nueva recepción» para registrar el primero."}
           </p>
         </div>
@@ -125,28 +131,38 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {vehicles.map((v) => {
             const s = statusInfo(v.status);
+            const count = v.service_items?.[0]?.count ?? 0;
             return (
               <li key={v.id}>
                 <Link
                   href={`/vehicle/${v.id}`}
-                  className="flex h-full flex-col gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md hover:ring-slate-300 active:scale-[0.99]"
+                  className={`${card} flex h-full flex-col gap-3 p-5 transition hover:border-accent/50 active:scale-[0.99]`}
                 >
-                <div className="flex items-start justify-between gap-3">
-                  <p className="rounded-md bg-amber px-2.5 py-1 font-display text-lg font-semibold tracking-wider text-navy">
-                    {v.placa}
-                  </p>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${s.tone}`}>{s.label}</span>
-                </div>
-                <div>
-                  <p className="font-medium text-ink">
-                    {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
-                  </p>
-                  <p className="text-sm text-slate-600">{v.customer?.name ?? "Sin cliente"}</p>
-                </div>
-                <p className="text-xs text-slate-500">
-                  Ingresó el{" "}
-                  {new Date(v.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" })}
-                </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="rounded-md bg-accent px-2.5 py-1 font-display text-lg font-semibold tracking-wider text-white">
+                      {v.placa}
+                    </p>
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${s.tone}`}>{s.label}</span>
+                  </div>
+                  <div>
+                    <p className="font-medium text-white">
+                      {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
+                    </p>
+                    <p className="text-sm text-slate-400">{v.customer?.name ?? "Sin cliente"}</p>
+                  </div>
+                  <div className="mt-auto flex items-center justify-between text-xs text-slate-500">
+                    <span>
+                      Ingresó el{" "}
+                      {new Date(v.created_at).toLocaleDateString("es-CO", {
+                        day: "numeric",
+                        month: "short",
+                        timeZone: "America/Bogota",
+                      })}
+                    </span>
+                    <span className={count ? "text-accent" : ""}>
+                      {count} {count === 1 ? "servicio" : "servicios"}
+                    </span>
+                  </div>
                 </Link>
               </li>
             );
@@ -157,11 +173,13 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-function Kpi({ label, value }: { label: string; value: number }) {
+function Kpi({ label, value, accent = false }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
-      <p className="text-sm text-slate-600">{label}</p>
-      <p className="font-display text-3xl font-semibold text-navy tabular-nums">{value}</p>
+    <div className={`${card} p-4`}>
+      <p className="text-xs text-slate-400 sm:text-sm">{label}</p>
+      <p className={`font-display text-3xl font-semibold tabular-nums ${accent ? "text-accent" : "text-white"}`}>
+        {value}
+      </p>
     </div>
   );
 }
@@ -170,7 +188,7 @@ function ListSkeleton() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Cargando vehículos">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-40 animate-pulse rounded-2xl bg-slate-200/70" />
+        <div key={i} className="h-40 animate-pulse rounded-2xl bg-panel" />
       ))}
     </div>
   );

@@ -69,6 +69,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      service_items: {
+        Row: {
+          component: string;
+          created_at: string;
+          created_by: string | null;
+          done: boolean;
+          id: string;
+          note: string;
+          service: string;
+          service_label: string;
+          vehicle_id: string;
+        };
+        Insert: {
+          component: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          id?: string;
+          note?: string;
+          service: string;
+          service_label: string;
+          vehicle_id: string;
+        };
+        Update: {
+          component?: string;
+          created_at?: string;
+          created_by?: string | null;
+          done?: boolean;
+          id?: string;
+          note?: string;
+          service?: string;
+          service_label?: string;
+          vehicle_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "service_items_vehicle_id_fkey";
+            columns: ["vehicle_id"];
+            isOneToOne: false;
+            referencedRelation: "vehicles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "service_items_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vehicles: {
         Row: {
           body_type: string;
@@ -146,6 +197,7 @@ export type Database = {
           p_customer_name: string;
           p_customer_whatsapp: string;
           p_customer_email: string;
+          p_items?: { component: string; service: string; label: string; note: string }[];
         };
         Returns: string;
       };

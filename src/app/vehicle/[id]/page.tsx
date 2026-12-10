@@ -5,104 +5,180 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 import { requireStaff } from "@/lib/auth";
+import { COMPONENTS } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import { statusInfo } from "@/lib/status";
+import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
+import { OrderViewer } from "./order-viewer";
 
 export const metadata: Metadata = {
-  title: "Ficha del vehículo · Seguimiento de Taller",
+  title: "Ficha del vehículo · Seguimiento Taller",
 };
 
 type Params = Promise<{ id: string }>;
+type Search = Promise<{ creada?: string | string[] }>;
 
-export default function VehiclePage({ params }: { params: Params }) {
+export default function VehiclePage({ params, searchParams }: { params: Params; searchParams: Search }) {
   return (
     <div className="flex flex-1 flex-col">
       <Suspense fallback={<AppHeaderSkeleton />}>
         <AppHeader />
       </Suspense>
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-        <Link href="/dashboard" className="inline-flex min-h-11 items-center self-start text-sm font-medium text-slate-600 hover:text-navy">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
+        <Link
+          href="/dashboard"
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-slate-400 hover:text-white"
+        >
           ← Volver al panel
         </Link>
-        <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-slate-200/70" />}>
-          <VehicleDetail params={params} />
+        <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-panel" />}>
+          <VehicleDetail params={params} searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
   );
 }
 
-async function VehicleDetail({ params }: { params: Params }) {
+async function VehicleDetail({ params, searchParams }: { params: Params; searchParams: Search }) {
   await requireStaff();
   const { id } = await params;
+  const { creada } = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const { data: v } = await supabase
-    .from("vehicles")
-    .select(
-      "id, placa, brand, model, year, mileage, body_type, status, created_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
-    )
-    .eq("id", id)
-    .maybeSingle();
+  const [{ data: v }, { data: items }] = await Promise.all([
+    supabase
+      .from("vehicles")
+      .select(
+        "id, placa, brand, model, year, mileage, body_type, status, created_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase
+      .from("service_items")
+      .select("id, component, service_label, note, done, created_at")
+      .eq("vehicle_id", id)
+      .order("created_at"),
+  ]);
 
   if (!v) notFound();
   const s = statusInfo(v.status);
+  const services = items ?? [];
+  const marked = [...new Set(services.map((i) => i.component))];
+  const justCreated = creada === "1";
+  const orderNo = v.id.slice(0, 6).toUpperCase();
 
   return (
     <>
-      <section className="flex flex-col gap-4 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <p className="self-start rounded-md bg-amber px-3 py-1 font-display text-3xl font-semibold tracking-wider text-navy">
+      {justCreated && (
+        <section
+          role="status"
+          className="flex flex-col items-center gap-3 rounded-2xl border border-ok/30 bg-[radial-gradient(ellipse_at_center,rgba(34,197,94,0.18),transparent_70%)] px-6 py-8 text-center"
+        >
+          <span className="flex size-20 animate-[popIn_500ms_ease-out] items-center justify-center rounded-full border-4 border-ok text-4xl text-ok shadow-[0_0_40px_rgba(34,197,94,0.45)]">
+            ✓
+          </span>
+          <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">
+            ¡Orden de servicio generada con éxito!
+          </h1>
+          <p className="text-sm text-slate-400">
+            Orden #{orderNo} <span className="mx-1 text-slate-600">|</span> Cliente: {v.customer?.name ?? "—"}
+            <span className="mx-1 text-slate-600">|</span> Placa: {v.placa}
+          </p>
+        </section>
+      )}
+
+      <section className={`${card} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+        <div className="flex items-center gap-4">
+          <p className="rounded-lg bg-accent px-3 py-1 font-display text-2xl font-semibold tracking-wider text-white sm:text-3xl">
             {v.placa}
           </p>
-          <h1 className="font-display text-xl font-semibold text-navy">
-            {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
-          </h1>
+          <div>
+            <p className="font-display text-lg font-semibold text-white">
+              {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
+            </p>
+            <p className="text-sm text-slate-400">Orden #{orderNo}</p>
+          </div>
         </div>
         <span className={`self-start rounded-full px-3 py-1.5 text-sm font-medium ring-1 sm:self-center ${s.tone}`}>
           {s.label}
         </span>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h2 className="font-display text-lg font-semibold text-navy">Vehículo</h2>
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-            <Item label="Carrocería" value={v.body_type || "—"} />
-            <Item label="Kilometraje" value={v.mileage != null ? `${v.mileage.toLocaleString("es-CO")} km` : "—"} />
-            <Item
-              label="Ingresó"
-              value={new Date(v.created_at).toLocaleString("es-CO", {
-                dateStyle: "medium",
-                timeStyle: "short",
-                timeZone: "America/Bogota",
-              })}
-            />
-            <Item label="Recibió" value={v.creator?.name || v.creator?.email || "—"} />
-          </dl>
-        </section>
+      <div className="grid gap-5 lg:grid-cols-[minmax(320px,400px)_1fr]">
+        <div className="flex flex-col gap-5">
+          <section className={card}>
+            <div className={cardHeader}>
+              <h2 className={cardTitle}>Servicios de la orden</h2>
+              <p className={cardSubtitle}>{services.length} en total</p>
+            </div>
+            {services.length === 0 ? (
+              <p className="p-5 text-sm text-slate-400">Esta orden todavía no tiene servicios marcados.</p>
+            ) : (
+              <ol className="flex flex-col gap-2 p-5">
+                {services.map((it, n) => (
+                  <li key={it.id} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
+                    <span className="text-sm text-slate-500 tabular-nums">{n + 1}.</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-white">{it.service_label}</p>
+                      <p className="text-xs text-slate-400">
+                        {COMPONENTS.find((c) => c.key === it.component)?.title ?? it.component}
+                      </p>
+                    </div>
+                    <span className={`text-xs ${it.done ? "text-ok" : "text-slate-500"}`}>
+                      {it.done ? "✓ Hecho" : "Pendiente"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
 
-        <section className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
-          <h2 className="font-display text-lg font-semibold text-navy">Cliente</h2>
-          {v.customer ? (
-            <dl className="mt-3 grid gap-y-3 text-sm">
-              <Item label="Nombre" value={v.customer.name} />
-              <Item label="WhatsApp" value={`+${v.customer.whatsapp}`} />
-              {v.customer.email && <Item label="Correo" value={v.customer.email} />}
+          <section className={card}>
+            <div className={cardHeader}>
+              <h2 className={cardTitle}>Cliente</h2>
+            </div>
+            {v.customer ? (
+              <dl className="grid gap-y-3 p-5 text-sm">
+                <Item label="Nombre" value={v.customer.name} />
+                <Item label="WhatsApp" value={`+${v.customer.whatsapp}`} />
+                {v.customer.email && <Item label="Correo" value={v.customer.email} />}
+              </dl>
+            ) : (
+              <p className="p-5 text-sm text-slate-400">Sin cliente asociado.</p>
+            )}
+          </section>
+
+          <section className={card}>
+            <div className={cardHeader}>
+              <h2 className={cardTitle}>Vehículo</h2>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-5 text-sm">
+              <Item label="Carrocería" value={v.body_type || "—"} />
+              <Item label="Kilometraje" value={v.mileage != null ? `${v.mileage.toLocaleString("es-CO")} km` : "—"} />
+              <Item
+                label="Ingresó"
+                value={new Date(v.created_at).toLocaleString("es-CO", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "America/Bogota",
+                })}
+              />
+              <Item label="Recibió" value={v.creator?.name || v.creator?.email || "—"} />
             </dl>
-          ) : (
-            <p className="mt-3 text-sm text-slate-600">Sin cliente asociado.</p>
-          )}
+          </section>
+        </div>
+
+        <section className={`${card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:self-start`}>
+          <div className={cardHeader}>
+            <h2 className={cardTitle}>Vista 3D de la orden</h2>
+            <p className={cardSubtitle}>En naranja: zonas con servicios</p>
+          </div>
+          <div className="relative h-[360px] sm:h-[460px] lg:h-[min(600px,calc(100dvh-190px))]">
+            <OrderViewer marked={marked} />
+          </div>
         </section>
       </div>
-
-      <section className="rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center">
-        <p className="font-display text-lg font-semibold text-navy">Fotos y diagnóstico</p>
-        <p className="mt-1 text-slate-600">
-          Aquí podrás tomar fotos y marcar daños. Llega en la siguiente fase.
-        </p>
-      </section>
     </>
   );
 }
@@ -111,7 +187,7 @@ function Item({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-ink">{value}</dd>
+      <dd className="font-medium text-slate-100">{value}</dd>
     </div>
   );
 }

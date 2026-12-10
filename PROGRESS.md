@@ -1,10 +1,11 @@
-# PROGRESS — Seguimiento de Taller
+# PROGRESS — Seguimiento Taller
 
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 1: Autenticación y modelos básicos** — terminada el 2026-12-09 (falta tu prueba de login real en el celular).
-**Siguiente: Fase 2 (Recepción rápida y placa duplicada)** — espera tu "sigue".
+**Fase 2: Recepción rápida + diseño del video + diagnóstico 3D** — construida y probada en la base el 2026-12-09.
+Falta: publicarla y que pruebes con tu usuario (login → nueva recepción → marcar en el 3D → orden creada).
+**Siguiente: Fase 3 (fotos y marcas sobre fotos)** — espera tu "sigue".
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
 
@@ -12,7 +13,6 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 ### Fase 0
 - Plano en `docs/PLANO.md`. Next.js 16 (App Router + TypeScript) + Tailwind 4 en
   `C:\Users\cardo\OneDrive\Documentos\Proyectos\seguimiento-taller`.
-- Colores y letras del plano (azul oscuro, ámbar, verde OK; Inter + Poppins). Página de inicio en español.
 - Código en GitHub (privado): `cardonaventas33-blip/automatizaci-n-automotriz-`, rama `main`.
 - Vercel (equipo "tres leones") publica solo con cada push a `main`.
 
@@ -22,25 +22,40 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
   - Solo cuentas **activas** ven datos; un usuario nuevo queda inactivo hasta que un admin lo active.
   - Asesor edita solo los vehículos que creó; admin edita todo; borrar solo admin.
   - Sin sesión no se ve nada (probado).
-- `/login` (validación en servidor con zod, mensaje genérico de error) y `/dashboard` protegido
-  con KPIs (en planta, nuevos hoy), búsqueda por placa y filtro por estado.
-- `src/proxy.ts` renueva la sesión y manda a `/login` a quien no la tenga.
+- `/login` (validación en servidor con zod) y `/dashboard` protegido. `src/proxy.ts` protege rutas privadas.
 - Usuario administrador creado y activado. 3 carros de prueba: PRB001, PRB002, PRB003 ("Cliente de prueba").
 - Variables en Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
 
+### Fase 2
+- `/vehicle/new` "Recepción rápida": busca la placa mientras se escribe; si existe, ofrece
+  "Usar este vehículo" (si está en planta) o "Recibirlo de nuevo" (si ya se entregó), o "Es otra placa".
+- Cliente reconocido por WhatsApp (no se duplica). Celular de 10 dígitos → se guarda con 57.
+- Funciones en Supabase: `create_reception` (cliente + vehículo + servicios en un solo paso) y `receive_again`
+  (`supabase/migrations/0002_recepcion.sql`, `0003_orden_servicios.sql`). Tabla `service_items` con RLS.
+- **Diseño del video del usuario:** toda la app en oscuro con naranja (#f26b1d), barra con logo y menú.
+- **Diagnóstico 3D real** (three.js): carro dibujado con código (no se descargó ningún modelo), se gira con el dedo,
+  7 zonas para tocar (llantas, frenos, motor, iluminación, vidrios, carrocería, batería). Cada zona abre su
+  tarjeta con servicios y "+ Añadir". Catálogo en `src/lib/services.ts`.
+- "Iniciar orden de servicio" → ficha `/vehicle/[id]` con "¡Orden de servicio generada con éxito!",
+  lista de servicios, cliente, vehículo y el 3D con las zonas marcadas en naranja.
+- Panel con 3 indicadores (en planta, nuevos hoy, en diagnóstico) y conteo de servicios por carro.
+
 ## Falta
-- Fase 2 en adelante (ver `docs/PLANO.md`, sección 8).
+- Fase 3 en adelante (ver `docs/PLANO.md`, sección 8).
 - Borrar los carros de prueba cuando haya datos reales.
+- Más adelante: precios y comprobante (como el del video) → con la parte de pagos ("Para después").
 
 ## Decisiones tomadas
-- Nombre de trabajo: "Seguimiento de Taller" (cambiable cuando haya marca).
+- Nombre de trabajo: "Seguimiento Taller" (el video decía "Serviteca"; cambiable cuando haya marca).
 - Proyecto de Supabase propio, separado del CRM de ventas. Se pausó el proyecto viejo
   "panel de control threelions" (no se borró) para liberar el cupo gratis.
 - Las cuentas se crean desde Supabase (registro público desactivado); en la Fase 5 el admin las creará desde la app.
 - Estados del vehículo: recibido, en diagnóstico, listo para aprobación, en reparación, listo para entrega, entregado.
-- Placa: solo letras y números en mayúscula (4 a 8), única.
+- Placa: solo letras y números en mayúscula (4 a 8), única. Un carro que vuelve se "recibe de nuevo".
+- 3D hecho con código (no con un modelo descargado): carga rápido y sin licencias. Se puede cambiar
+  por un modelo 3D más realista (.glb) si consigues uno.
 - En pruebas locales corre en el puerto 3001 (el 3000 es del CRM).
 
 ## Pendiente de tu parte
-- Probar el login con tu usuario en el celular.
-- Fase 2: textos de ayuda y mensajes (o usamos los que yo proponga).
+- Iniciar sesión con tu usuario y probar una recepción completa (la base dice que aún no has entrado).
+- Confirmar que apagaste "Allow new users to sign up" en Supabase.

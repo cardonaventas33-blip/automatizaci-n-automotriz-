@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
-/* Colores del plano (sección 7) */
+/* Estilo oscuro con naranja (basado en el video de referencia) */
 @theme {
-  --color-navy: #0f172a;
-  --color-ink: #111827;
-  --color-paper: #f8fafc;
-  --color-amber: #f59e0b;
-  --color-ok: #10b981;
+  --color-bg: #0a0f1a;
+  --color-panel: #111827;
+  --color-panel-2: #172033;
+  --color-line: #243049;
+  --color-accent: #f26b1d;
+  --color-accent-2: #ff8a3d;
+  --color-ok: #22c55e;
 }
 
 /* Letras: Inter para la interfaz, Poppins para títulos */
@@ -26,9 +28,32 @@
   }
 }
 
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+html {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-bg);
+  color: #e5e7eb;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgb(242 107 29 / 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,11 +1,11 @@
 // Estados del vehículo en el taller (los mismos que permite la base de datos).
 export const STATUSES = [
-  { value: "recibido", label: "Recibido", tone: "bg-slate-100 text-slate-700 ring-slate-300" },
-  { value: "en_diagnostico", label: "En diagnóstico", tone: "bg-amber/15 text-amber-900 ring-amber/50" },
-  { value: "listo_aprobacion", label: "Listo para aprobación", tone: "bg-sky-100 text-sky-900 ring-sky-300" },
-  { value: "en_reparacion", label: "En reparación", tone: "bg-violet-100 text-violet-900 ring-violet-300" },
-  { value: "listo_entrega", label: "Listo para entrega", tone: "bg-ok/15 text-emerald-900 ring-ok/50" },
-  { value: "entregado", label: "Entregado", tone: "bg-slate-200 text-slate-600 ring-slate-300" },
+  { value: "recibido", label: "Recibido", tone: "bg-slate-500/15 text-slate-300 ring-slate-500/40" },
+  { value: "en_diagnostico", label: "En diagnóstico", tone: "bg-orange-500/15 text-orange-300 ring-orange-500/40" },
+  { value: "listo_aprobacion", label: "Listo para aprobación", tone: "bg-sky-500/15 text-sky-300 ring-sky-500/40" },
+  { value: "en_reparacion", label: "En reparación", tone: "bg-violet-500/15 text-violet-300 ring-violet-500/40" },
+  { value: "listo_entrega", label: "Listo para entrega", tone: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/40" },
+  { value: "entregado", label: "Entregado", tone: "bg-slate-700/40 text-slate-400 ring-slate-600" },
 ] as const;
 
 export type StatusValue = (typeof STATUSES)[number]["value"];

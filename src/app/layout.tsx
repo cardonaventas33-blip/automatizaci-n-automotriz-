@@ -14,13 +14,13 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Seguimiento de Taller",
+  title: "Seguimiento Taller",
   description:
     "Recepción, diagnóstico con fotos y seguimiento en vivo del vehículo para tus clientes.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0F172A",
+  themeColor: "#0a0f1a",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

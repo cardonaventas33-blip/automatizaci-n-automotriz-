@@ -1,22 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Logo } from "@/components/logo";
+import { card } from "@/lib/ui";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = {
-  title: "Iniciar sesión · Seguimiento de Taller",
+  title: "Iniciar sesión · Seguimiento Taller",
 };
 
 export default function LoginPage() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-navy px-4 py-12">
+    <main className="flex flex-1 items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(242,107,29,0.12),transparent_60%)] px-4 py-12">
       <div className="w-full max-w-sm">
-        <Link href="/" className="mb-8 block text-center font-display text-xl font-semibold text-paper">
-          Seguimiento de <span className="text-amber">Taller</span>
+        <Link href="/" className="mb-8 flex justify-center">
+          <Logo />
         </Link>
-        <div className="rounded-2xl bg-paper p-6 shadow-xl sm:p-8">
-          <h1 className="font-display text-2xl font-semibold text-navy">Iniciar sesión</h1>
-          <p className="mt-1 mb-6 text-sm text-slate-600">Solo para asesores y administradores.</p>
+        <div className={`${card} p-6 sm:p-8`}>
+          <h1 className="font-display text-2xl font-semibold text-white">Iniciar sesión</h1>
+          <p className="mt-1 mb-6 text-sm text-slate-400">Solo para asesores y administradores.</p>
           <Suspense fallback={<div className="h-64" aria-hidden="true" />}>
             <LoginForm />
           </Suspense>

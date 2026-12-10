@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { BODY_TYPES, isValidPlaca, normalizePlaca, normalizeWhatsapp } from "@/lib/normalize";
 import { statusInfo } from "@/lib/status";
+import { findService } from "@/lib/services";
 
 // ---------- Buscar placa ----------
 
@@ -54,6 +55,34 @@ export async function openExistingVehicle(vehicleId: string): Promise<{ error?: 
   if (error) return { error: "No pudimos abrir este vehículo. Intenta de nuevo." };
 
   redirect(`/vehicle/${vehicleId}`);
+}
+
+const ItemSchema = z.object({
+  component: z.string().max(40),
+  service: z.string().max(60),
+  note: z.string().trim().max(300).optional().default(""),
+});
+
+function parseItems(raw: unknown) {
+  const list = z.array(z.unknown()).max(40).safeParse(raw);
+  if (!list.success) return [];
+  const seen = new Set<string>();
+  const out: { component: string; service: string; label: string; note: string }[] = [];
+  for (const entry of list.data) {
+    const item = ItemSchema.safeParse(entry);
+    if (!item.success) continue;
+    const found = findService(item.data.component, item.data.service);
+    const key = `${item.data.component}:${item.data.service}`;
+    if (!found || seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      component: found.component.key,
+      service: found.service.key,
+      label: found.service.label,
+      note: item.data.note,
+    });
+  }
+  return out;
 }
 
 // ---------- Crear recepción ----------
@@ -124,6 +153,16 @@ export async function createReception(_prev: ReceptionState, formData: FormData)
     return { error: "Revisa los campos marcados.", fieldErrors, values };
   }
 
+  // Servicios elegidos en el 3D: solo se aceptan los del catálogo, sin repetidos.
+  let rawItems: unknown = [];
+  try {
+    rawItems = JSON.parse(String(formData.get("items") ?? "[]"));
+  } catch {
+    rawItems = [];
+  }
+  const items = parseItems(rawItems);
+  values.items = JSON.stringify(items.map(({ component, service, note }) => ({ component, service, note })));
+
   const d = parsed.data;
   const supabase = await createClient();
   const { data: vehicleId, error } = await supabase.rpc("create_reception", {
@@ -136,6 +175,7 @@ export async function createReception(_prev: ReceptionState, formData: FormData)
     p_customer_name: d.customer_name,
     p_customer_whatsapp: d.customer_whatsapp,
     p_customer_email: d.customer_email,
+    p_items: items,
   });
 
   if (error || !vehicleId) {
@@ -149,5 +189,5 @@ export async function createReception(_prev: ReceptionState, formData: FormData)
     return { error: "No pudimos guardar la recepción. Intenta de nuevo.", values };
   }
 
-  redirect(`/vehicle/${vehicleId}`);
+  redirect(`/vehicle/${vehicleId}?creada=1`);
 }

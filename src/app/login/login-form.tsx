@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useSearchParams } from "next/navigation";
+import { btnPrimary, input, label } from "@/lib/ui";
 import { signIn, type LoginState } from "./actions";
 
 const initialState: LoginState = {};
@@ -13,13 +14,13 @@ export function LoginForm() {
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
       {inactive && !state.error && (
-        <p role="status" className="rounded-lg bg-amber/10 px-4 py-3 text-sm text-ink ring-1 ring-amber/40">
+        <p role="status" className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-slate-200">
           Tu cuenta todavía no está activa. Pídele al administrador que la active.
         </p>
       )}
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="email" className="text-sm font-medium text-ink">
+        <label htmlFor="email" className={label}>
           Correo
         </label>
         <input
@@ -30,36 +31,25 @@ export function LoginForm() {
           inputMode="email"
           required
           defaultValue={state.email}
-          className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-navy focus:ring-2 focus:ring-amber/60"
+          className={input}
           placeholder="asesor@taller.com"
         />
       </div>
 
       <div className="flex flex-col gap-2">
-        <label htmlFor="password" className="text-sm font-medium text-ink">
+        <label htmlFor="password" className={label}>
           Contraseña
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          className="min-h-12 rounded-lg border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-navy focus:ring-2 focus:ring-amber/60"
-        />
+        <input id="password" name="password" type="password" autoComplete="current-password" required className={input} />
       </div>
 
       {state.error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">
+        <p role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
           {state.error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-12 rounded-lg bg-navy font-semibold text-paper transition hover:bg-ink active:scale-[0.98] disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className={btnPrimary}>
         {pending ? "Entrando…" : "Iniciar sesión"}
       </button>
     </form>
