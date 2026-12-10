@@ -1,0 +1,243 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { createClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import { Logo } from "@/components/logo";
+import type { Database } from "@/lib/database.types";
+import { COMPONENTS } from "@/lib/services";
+import { STATUSES, statusInfo } from "@/lib/status";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
+
+export const metadata: Metadata = {
+  title: "Seguimiento de tu vehículo",
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+type Params = Promise<{ publicId: string }>;
+
+/** Lo que devuelve la función get_tracking de la base de datos. */
+type Tracking = {
+  placa: string;
+  brand: string;
+  model: string;
+  year: number | null;
+  status: string;
+  received_at: string;
+  updated_at: string;
+  customer_first_name: string;
+  services: { component: string; label: string; done: boolean }[];
+  events: { status: string; note: string; at: string }[];
+  photos: { id: string; path: string; at: string; pins: { x: number; y: number; text: string }[] }[];
+};
+
+export default function PublicTrackingPage({ params }: { params: Params }) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <header className="border-b border-line bg-panel/80 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center px-4 py-3">
+          <Logo />
+        </div>
+      </header>
+      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6">
+        <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-panel" />}>
+          <Tracking params={params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
+
+async function Tracking({ params }: { params: Params }) {
+  const { publicId } = await params;
+  if (!z.string().uuid().safeParse(publicId).success) notFound();
+
+  // Cliente sin sesión: solo puede usar la función pública get_tracking.
+  const supabase = createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+  const { data, error } = await supabase.rpc("get_tracking", { p_public_id: publicId });
+  if (error) console.error("get_tracking", error.message);
+  if (!data) notFound();
+  const t = data as Tracking;
+
+  // Enlaces temporales (1 hora) para las fotos privadas.
+  const admin = createAdminClient();
+  const urls = new Map<string, string>();
+  if (admin && t.photos.length) {
+    const { data: signed } = await admin.storage.from("vehicle-photos").createSignedUrls(
+      t.photos.map((p) => p.path),
+      3600,
+    );
+    for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
+
+  const current = statusInfo(t.status);
+  const stepIndex = STATUSES.findIndex((s) => s.value === t.status);
+  const car = [t.brand, t.model, t.year].filter(Boolean).join(" ");
+  const tallerWhatsapp = process.env.TALLER_WHATSAPP?.replace(/\D/g, "");
+  const timeline = [
+    ...t.events.map((e) => ({ title: statusInfo(e.status).label, note: e.note, at: e.at })),
+    { title: "Recibido en el taller", note: "", at: t.received_at },
+  ].sort((a, b) => b.at.localeCompare(a.at));
+
+  return (
+    <>
+      <section className={`${card} flex flex-col gap-4 p-5`}>
+        <div>
+          <p className="text-sm text-slate-400">
+            {t.customer_first_name ? `Hola ${t.customer_first_name} 👋` : "Hola 👋"}
+          </p>
+          <h1 className="font-display text-2xl font-semibold text-white">Así va tu vehículo</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="rounded-lg bg-accent px-3 py-1 font-display text-2xl font-semibold tracking-wider text-white">
+            {t.placa}
+          </p>
+          {car && <p className="font-medium text-slate-200">{car}</p>}
+        </div>
+        <div>
+          <p className="text-xs tracking-wide text-slate-500 uppercase">Estado actual</p>
+          <p className={`mt-1 inline-block rounded-full px-4 py-2 text-base font-semibold ring-1 ${current.tone}`}>
+            {current.label}
+          </p>
+        </div>
+
+        <ol className="grid grid-cols-6 gap-1.5" aria-label="Avance del servicio">
+          {STATUSES.map((s, i) => (
+            <li key={s.value} className="flex flex-col gap-1.5">
+              <span
+                className={`h-2 rounded-full ${
+                  i < stepIndex ? "bg-ok" : i === stepIndex ? "bg-accent" : "bg-line"
+                }`}
+                aria-hidden
+              />
+              <span
+                className={`text-[10px] leading-tight sm:text-xs ${i === stepIndex ? "font-semibold text-white" : "text-slate-500"}`}
+              >
+                <span className="sr-only">{i < stepIndex ? "Hecho: " : i === stepIndex ? "Ahora: " : "Pendiente: "}</span>
+                {s.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-slate-500">Última actualización: {formatDate(t.updated_at)}</p>
+      </section>
+
+      {t.services.length > 0 && (
+        <section className={card}>
+          <div className={cardHeader}>
+            <h2 className={cardTitle}>Servicios</h2>
+            <p className={cardSubtitle}>Lo que estamos revisando en tu vehículo</p>
+          </div>
+          <ul className="flex flex-col gap-2 p-5">
+            {t.services.map((s, i) => (
+              <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-white">{s.label}</p>
+                  <p className="text-xs text-slate-400">{COMPONENTS.find((c) => c.key === s.component)?.title ?? ""}</p>
+                </div>
+                <span className={`text-xs font-medium ${s.done ? "text-ok" : "text-slate-400"}`}>
+                  {s.done ? "✓ Listo" : "En proceso"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {t.photos.length > 0 && (
+        <section className={card}>
+          <div className={cardHeader}>
+            <h2 className={cardTitle}>Fotos del diagnóstico</h2>
+            <p className={cardSubtitle}>Los números señalan lo que encontramos</p>
+          </div>
+          <ul className="flex flex-col gap-6 p-5">
+            {t.photos.map((p, n) => {
+              const url = urls.get(p.path);
+              return (
+                <li key={p.id} className="flex flex-col gap-3">
+                  {url ? (
+                    <div className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt={`Foto ${n + 1} de tu vehículo`}
+                        loading="lazy"
+                        className="block w-full rounded-xl border border-line"
+                      />
+                      {p.pins.map((pin, k) => (
+                        <span
+                          key={k}
+                          style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+                          className="absolute flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-accent text-xs font-bold text-white shadow-[0_0_0_3px_rgba(0,0,0,0.35)]"
+                          aria-hidden
+                        >
+                          {k + 1}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-slate-500">
+                      Foto no disponible por ahora.
+                    </p>
+                  )}
+                  {p.pins.length > 0 && (
+                    <ol className="flex flex-col gap-1.5">
+                      {p.pins.map((pin, k) => (
+                        <li key={k} className="flex items-start gap-2 text-sm text-slate-200">
+                          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white">
+                            {k + 1}
+                          </span>
+                          {pin.text}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className={card}>
+        <div className={cardHeader}>
+          <h2 className={cardTitle}>Línea de tiempo</h2>
+        </div>
+        <ol className="flex flex-col gap-4 p-5">
+          {timeline.map((e, i) => (
+            <li key={i} className="relative border-l-2 border-line pl-4">
+              <span
+                className={`absolute top-1 -left-[7px] size-3 rounded-full ${i === 0 ? "bg-accent" : "bg-slate-500"}`}
+                aria-hidden
+              />
+              <p className="text-sm font-medium text-white">{e.title}</p>
+              {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
+              <p className="text-xs text-slate-500">{formatDate(e.at)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {tallerWhatsapp && (
+        <a
+          href={`https://wa.me/${tallerWhatsapp}?text=${encodeURIComponent(`Hola, tengo una pregunta sobre mi vehículo ${t.placa}.`)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#25D366] px-5 text-base font-semibold text-[#062b16] hover:brightness-105"
+        >
+          Escribir al taller por WhatsApp
+        </a>
+      )}
+    </>
+  );
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
+}

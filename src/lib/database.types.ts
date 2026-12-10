@@ -153,6 +153,48 @@ export type Database = {
           },
         ];
       };
+      vehicle_events: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          id: string;
+          note: string;
+          status: string;
+          vehicle_id: string;
+        };
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          note?: string;
+          status: string;
+          vehicle_id: string;
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: string;
+          note?: string;
+          status?: string;
+          vehicle_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vehicle_events_vehicle_id_fkey";
+            columns: ["vehicle_id"];
+            isOneToOne: false;
+            referencedRelation: "vehicles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "vehicle_events_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_items: {
         Row: {
           component: string;
@@ -288,6 +330,14 @@ export type Database = {
       receive_again: {
         Args: { p_vehicle_id: string; p_mileage: number | null };
         Returns: string;
+      };
+      change_status: {
+        Args: { p_vehicle_id: string; p_status: string; p_note?: string };
+        Returns: undefined;
+      };
+      get_tracking: {
+        Args: { p_public_id: string };
+        Returns: unknown;
       };
     };
     Enums: { [_ in never]: never };

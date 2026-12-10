@@ -11,6 +11,7 @@ import { statusInfo } from "@/lib/status";
 import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
 import { OrderViewer } from "./order-viewer";
 import { PhotosCard, type PhotoThumb } from "./photos-card";
+import { VehicleActions } from "./vehicle-actions";
 
 export const metadata: Metadata = {
   title: "Ficha del vehículo · Seguimiento Taller",
@@ -47,11 +48,11 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
   if (!z.string().uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [{ data: v }, { data: items }, { data: photoRows }] = await Promise.all([
+  const [{ data: v }, { data: items }, { data: photoRows }, { data: events }] = await Promise.all([
     supabase
       .from("vehicles")
       .select(
-        "id, placa, brand, model, year, mileage, body_type, status, created_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
+        "id, public_id, placa, brand, model, year, mileage, body_type, status, created_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -65,6 +66,11 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       .select("id, storage_path, annotations(count)")
       .eq("vehicle_id", id)
       .order("created_at"),
+    supabase
+      .from("vehicle_events")
+      .select("id, status, note, created_at, actor:profiles(name, email)")
+      .eq("vehicle_id", id)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (!v) notFound();
@@ -125,6 +131,15 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
           {s.label}
         </span>
       </section>
+
+      <VehicleActions
+        vehicleId={v.id}
+        publicId={v.public_id}
+        placa={v.placa}
+        status={v.status}
+        customerName={v.customer?.name ?? null}
+        customerWhatsapp={v.customer?.whatsapp ?? null}
+      />
 
       <PhotosCard vehicleId={v.id} photos={photos} />
 
@@ -190,6 +205,30 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               <Item label="Recibió" value={v.creator?.name || v.creator?.email || "—"} />
             </dl>
           </section>
+
+          <section className={card}>
+            <div className={cardHeader}>
+              <h2 className={cardTitle}>Historial</h2>
+              <p className={cardSubtitle}>Cambios de estado y notas</p>
+            </div>
+            <ol className="flex flex-col gap-4 p-5">
+              {(events ?? []).map((e) => (
+                <li key={e.id} className="relative border-l-2 border-line pl-4">
+                  <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-accent" aria-hidden />
+                  <p className="text-sm font-medium text-white">{statusInfo(e.status).label}</p>
+                  {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
+                  <p className="text-xs text-slate-500">
+                    {e.actor?.name || e.actor?.email || "—"} · {formatDate(e.created_at)}
+                  </p>
+                </li>
+              ))}
+              <li className="relative border-l-2 border-line pl-4">
+                <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-slate-500" aria-hidden />
+                <p className="text-sm font-medium text-white">Recibido en el taller</p>
+                <p className="text-xs text-slate-500">{formatDate(v.created_at)}</p>
+              </li>
+            </ol>
+          </section>
         </div>
 
         <section className={`${card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:self-start`}>
@@ -204,6 +243,10 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       </div>
     </>
   );
+}
+
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
 }
 
 function Item({ label, value }: { label: string; value: string }) {

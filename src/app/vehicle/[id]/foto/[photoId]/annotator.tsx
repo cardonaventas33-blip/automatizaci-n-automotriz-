@@ -179,6 +179,9 @@ export function Annotator({ vehicleId, photoId, url, pins, canDeletePhoto }: Pro
                 placeholder="Ej.: Rayón en la puerta trasera"
                 className={input}
               />
+              {!text.trim() && (
+                <span className="text-xs font-normal text-slate-400">Escribe qué encontraste para poder guardar.</span>
+              )}
             </label>
             <div className="flex gap-2">
               <button
