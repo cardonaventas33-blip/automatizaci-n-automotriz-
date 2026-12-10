@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   ContactShadows,
   Environment,
@@ -27,25 +27,33 @@ const MODEL_URL = "/models/car.glb";
 
 // ---------- Carro realista (modelo 3D "Car Concept", licencia CC BY 4.0) ----------
 
-/** Dice a qué zona del diagnóstico pertenece cada pieza del modelo, según su nombre. */
+/** Dice a qué zona del diagnóstico pertenece cada pieza del modelo, según su nombre y material. */
 function zoneOf(path: string[], materialName: string): string | null {
-  const names = path.join("/");
-  if (/Wheel/.test(names)) return /Brake/.test(names) ? "frenos" : "llantas";
+  // El primer nombre es la raíz del modelo (contiene todo); no sirve para decidir.
+  const names = (path.length > 1 ? path.slice(1) : path).join("/");
+  if (/Wheel/.test(names)) return /^Tire/.test(materialName) ? "llantas" : "frenos";
   if (/Headlights|Taillights|Turnsignals/.test(names)) return "iluminacion";
-  if (/Window|Windshield(?!Gasket|Wipers)|Rearwindow/.test(names)) return "vidrios";
-  if (/BodyHood|^.*\/Engine$|^Engine$/.test(names)) return "capo";
-  if (/^Paint/.test(materialName)) return "carroceria";
+  if (materialName === "Glass") return "vidrios";
+  if (/BodyHood|Engine/.test(names)) return "capo";
+  if (/^Interior/.test(names.split("/").pop() ?? "")) return null;
+  if (/^Paint|^Mirror$/.test(materialName) || /^Body(Door|Pillars|Roof|Panels|Rear)/.test(names)) return "carroceria";
   return null;
 }
+
+/** La zona "capo" abre los servicios del motor (y desde ahí, batería). */
+const zoneToComponent = (zone: string) => (zone === "capo" ? "motor" : zone);
 
 type Part = { mat: THREE.MeshStandardMaterial; zone: string; base: THREE.Color; baseIntensity: number };
 
 /** Pinta de naranja (brillo) las piezas de las zonas elegidas o con servicios. */
-function highlight(parts: Part[], selected: string | null, marked: string[]) {
+function highlight(parts: Part[], selected: string | null, marked: string[], hovered: string | null) {
   const on = (key: string) => selected === key || marked.includes(key);
   for (const p of parts) {
     const lit = p.zone === "capo" ? on("motor") || on("bateria") : on(p.zone);
-    if (lit) {
+    if (!lit && hovered === p.zone) {
+      p.mat.emissive.copy(ORANGE);
+      p.mat.emissiveIntensity = 0.1;
+    } else if (lit) {
       p.mat.emissive.copy(ORANGE);
       p.mat.emissiveIntensity =
         p.zone === "carroceria" ? 0.16 : p.zone === "capo" ? 0.3 : p.zone === "vidrios" ? 0.45 : 0.5;
@@ -59,11 +67,14 @@ function highlight(parts: Part[], selected: string | null, marked: string[]) {
 function Car({
   selected,
   marked,
+  onSelect,
 }: {
   selected: string | null;
   marked: string[];
+  onSelect?: (key: string) => void;
 }) {
   const { scene } = useGLTF(MODEL_URL);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   // Copia del modelo con materiales propios, para poder pintarlo y resaltar zonas.
   const { model, parts } = useMemo(() => {
@@ -96,15 +107,48 @@ function Car({
         return mat;
       };
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+      // Zona de cada material de la pieza, para saber qué se tocó.
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mesh.userData.zones = mats.map((m) => zoneOf(path, m.name));
     });
     return { model, parts };
   }, [scene]);
 
   // Encender en naranja las zonas elegidas o con servicios.
-  useEffect(() => highlight(parts, selected, marked), [parts, selected, marked]);
+  useEffect(() => highlight(parts, selected, marked, hovered), [parts, selected, marked, hovered]);
+  useEffect(() => {
+    document.body.style.cursor = hovered && onSelect ? "pointer" : "";
+    return () => {
+      document.body.style.cursor = "";
+    };
+  }, [hovered, onSelect]);
 
-  // El modelo mira hacia +z; lo giramos para que el frente quede hacia +x como los puntos.
-  return <primitive object={model} rotation={[0, Math.PI / 2, 0]} position={[-0.24, 0, 0]} />;
+  /** Zona de la pieza que está bajo el dedo o el mouse. */
+  const zoneAt = (e: ThreeEvent<PointerEvent | MouseEvent>) => {
+    const zones = (e.object.userData.zones as (string | null)[] | undefined) ?? [];
+    return zones[e.face?.materialIndex ?? 0] ?? zones[0] ?? null;
+  };
+
+  // El modelo mira hacia +z; lo giramos para que el frente quede hacia +x.
+  return (
+    <primitive
+      object={model}
+      rotation={[0, Math.PI / 2, 0]}
+      position={[-0.24, 0, 0]}
+      onClick={(e: ThreeEvent<MouseEvent>) => {
+        e.stopPropagation();
+        if (!onSelect || e.delta > 8) return; // si arrastró para girar, no cuenta como toque
+        const zone = zoneAt(e);
+        if (zone) onSelect(zoneToComponent(zone));
+      }}
+      onPointerMove={(e: ThreeEvent<PointerEvent>) => {
+        e.stopPropagation();
+        if (e.pointerType !== "mouse") return;
+        setHovered(zoneAt(e));
+      }}
+      onPointerOut={() => setHovered(null)}
+    />
+  );
 }
 
 useGLTF.preload(MODEL_URL);
@@ -122,93 +166,12 @@ function CameraRig() {
   return null;
 }
 
-/** Calcula en cada cuadro dónde cae cada punto del carro en la pantalla y mueve su botón. */
-function Projector({
-  refs,
-}: {
-  refs: React.RefObject<(HTMLButtonElement | null)[]>;
-}) {
-  const v = useMemo(() => new THREE.Vector3(), []);
-  const toCam = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera, size }) => {
-    COMPONENTS.forEach((c, i) => {
-      const el = refs.current?.[i];
-      if (!el) return;
-      v.set(...c.position);
-      // Ocultar puntos del lado contrario del carro (z negativo visto desde z positivo)
-      toCam.copy(camera.position).sub(v);
-      const hidden = c.position[2] < -0.2 && toCam.y < 1.5;
-      v.project(camera);
-      const x = ((v.x + 1) / 2) * size.width;
-      const y = ((1 - v.y) / 2) * size.height;
-      el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-      el.style.opacity = hidden || v.z > 1 ? "0" : "1";
-      el.style.pointerEvents = hidden || v.z > 1 ? "none" : "auto";
-    });
-  });
-  return null;
-}
-
-function Hotspots({
-  refs,
-  selected,
-  marked,
-  onSelect,
-}: {
-  refs: React.RefObject<(HTMLButtonElement | null)[]>;
-  selected: string | null;
-  marked: string[];
-  onSelect?: (key: string) => void;
-}) {
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden">
-      {COMPONENTS.map((c, i) => {
-        const active = selected === c.key;
-        const has = marked.includes(c.key);
-        const lit = active || has;
-        return (
-          <button
-            key={c.key}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            onClick={() => onSelect?.(c.key)}
-            disabled={!onSelect}
-            aria-label={`${c.title}${has ? " (con servicios)" : ""}`}
-            aria-pressed={onSelect ? active : undefined}
-            style={{ opacity: 0 }}
-            className="group absolute top-0 left-0 flex size-11 items-center justify-center rounded-full transition-opacity duration-300 disabled:cursor-default"
-          >
-            <span
-              className={`absolute inset-1.5 rounded-full opacity-60 ${active ? "" : "animate-ping"} ${
-                lit ? "bg-orange-500" : "bg-sky-400"
-              }`}
-            />
-            <span
-              className={`relative size-4 rounded-full ring-2 ring-white/80 transition-transform duration-200 group-hover:scale-125 ${
-                lit
-                  ? "bg-orange-500 shadow-[0_0_16px_#f26b1d]"
-                  : "bg-sky-400 shadow-[0_0_16px_#38bdf8]"
-              } ${active ? "scale-150" : ""}`}
-            />
-            <span className="pointer-events-none absolute top-full mt-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
-              {c.title}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export default function Scene({
   selected,
   marked,
   onSelect,
   interactive = true,
 }: SceneProps) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   return (
     <div className="relative h-full w-full">
       <Canvas
@@ -262,9 +225,8 @@ export default function Scene({
         </Environment>
 
         <Suspense fallback={null}>
-          <Car selected={selected} marked={marked} />
+          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} />
         </Suspense>
-        <Projector refs={refs} />
         <CameraRig />
 
         <ContactShadows
@@ -296,8 +258,8 @@ export default function Scene({
           maxDistance={13}
           minPolarAngle={0.75}
           maxPolarAngle={1.45}
-          minAzimuthAngle={0.1}
-          maxAzimuthAngle={1.5}
+          minAzimuthAngle={-0.9}
+          maxAzimuthAngle={1.9}
           enableDamping
         />
       </Canvas>
@@ -309,12 +271,22 @@ export default function Scene({
       >
         <span className="hidden sm:inline">Modelo 3D: </span>Car Concept · E. Chadwick / DGG · CC BY 4.0
       </a>
-      <Hotspots
-        refs={refs}
-        selected={interactive ? selected : null}
-        marked={marked}
-        onSelect={interactive ? onSelect : undefined}
-      />
+      {/* Para teclado y lectores de pantalla: las zonas como botones (se ven solo al usar Tab). */}
+      {interactive && onSelect && (
+        <div className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:bottom-14 focus-within:left-3 focus-within:flex focus-within:flex-wrap focus-within:gap-2">
+          {COMPONENTS.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              onClick={() => onSelect(c.key)}
+              aria-pressed={selected === c.key}
+              className="rounded-lg bg-panel px-3 py-2 text-xs text-white ring-1 ring-line"
+            >
+              {c.title}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -268,7 +268,7 @@ export function ReceptionForm() {
           <h2 id="diag-title" className={cardTitle}>
             Diagnóstico interactivo 3D
           </h2>
-          <p className={cardSubtitle}>Toca un punto del carro para ver sus servicios. Arrastra para girarlo.</p>
+          <p className={cardSubtitle}>Toca una parte del carro (llanta, capó, vidrio, puerta, luces) para ver sus servicios. Arrastra para girarlo.</p>
         </div>
 
         <div className="relative h-[380px] sm:h-[460px] lg:h-[min(640px,calc(100dvh-190px))]">
@@ -282,7 +282,25 @@ export function ReceptionForm() {
               className="absolute top-3 left-3 z-40 w-[min(300px,calc(100%-1.5rem))] animate-[fadeIn_180ms_ease-out] overflow-hidden rounded-xl border border-line bg-panel/95 shadow-2xl backdrop-blur"
             >
               <div className="flex items-center justify-between bg-accent px-4 py-2.5">
-                <p className="font-display font-semibold text-white">{selectedComponent.title}</p>
+                {selectedComponent.key === "motor" || selectedComponent.key === "bateria" ? (
+                  <div className="flex gap-1" role="group" aria-label="Zona bajo el capó">
+                    {(["motor", "bateria"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        onClick={() => setSelected(k)}
+                        aria-pressed={selected === k}
+                        className={`min-h-9 rounded-lg px-2.5 text-sm font-semibold transition ${
+                          selected === k ? "bg-white text-accent" : "text-white/90 hover:bg-white/15"
+                        }`}
+                      >
+                        {k === "motor" ? "Motor" : "Batería"}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="font-display font-semibold text-white">{selectedComponent.title}</p>
+                )}
                 <button
                   type="button"
                   onClick={() => setSelected(null)}
@@ -344,7 +362,7 @@ export function ReceptionForm() {
           <div className="flex flex-col gap-4 p-5">
             {items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-line px-4 py-5 text-center text-sm text-slate-400">
-                Aún no hay servicios. Toca los puntos del carro para añadirlos.
+                Aún no hay servicios. Toca las partes del carro para añadirlos.
               </p>
             ) : (
               <ol className="flex flex-col gap-2">
