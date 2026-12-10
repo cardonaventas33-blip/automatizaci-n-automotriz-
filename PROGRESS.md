@@ -6,7 +6,8 @@
 **Fase 4: Link público de seguimiento** — terminada y publicada el 2026-12-10.
 Probada por el usuario: cambió PRB001 a "En diagnóstico" con nota (quedó en la base de datos y en su link)
 y envió el link por WhatsApp.
-**Siguiente: Fase 5 (roles, registro de actividad y despliegue final)** — espera tu "sigue".
+**Fase 5 (roles y actividad)**: construida y probada en la base de datos el 2026-12-10; falta que el usuario
+la pruebe en línea (crear un asesor de prueba, desactivarlo y ver la actividad).
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
 
@@ -69,8 +70,21 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
   Sin esa clave la página sigue funcionando y dice "Foto no disponible por ahora".
 - Botón "Escribir al taller por WhatsApp": aparece solo si se pone `TALLER_WHATSAPP` (falta el número).
 
+### Fase 5
+- Tabla `activity_logs` que se llena **sola** con disparadores (`supabase/migrations/0006_actividad.sql`):
+  vehículo recibido/borrado, cambio de estado, cliente creado, foto subida/borrada, marca puesta/quitada,
+  cuenta creada/activada/desactivada, cambio de rol o nombre. Solo el admin la ve; nadie la puede escribir ni borrar.
+- Protección: un admin no puede quitarse su propio acceso ni su rol (para no quedarse fuera).
+- `/admin/users` (solo admin): lista de cuentas, "Nueva cuenta" (nombre, correo, rol, contraseña temporal),
+  cambiar rol, desactivar/activar. Desactivar también bloquea el inicio de sesión en Supabase.
+  Las cuentas se crean con `SUPABASE_SERVICE_ROLE_KEY` solo en el servidor; la contraseña la guarda Supabase.
+- `/activity` (solo admin): últimos 200 eventos, con filtros (vehículos, fotos, marcas, clientes, cuentas).
+- Menú: "Usuarios" y "Actividad" solo para admin; nombres cortos en celular para que todo quepa.
+- Probado con SQL: asesor ve 0 eventos y no puede hacerse admin; nadie sin sesión ve nada.
+
 ## Falta
-- Fase 5 en adelante (ver `docs/PLANO.md`, sección 8).
+- Que cada asesor pueda cambiar su propia contraseña (hoy recibe una temporal del admin).
+- Fase 6 en adelante (ver `docs/PLANO.md`, sección 8).
 - Borrar los carros de prueba cuando haya datos reales.
 - Más adelante: precios y comprobante (como el del video) → con la parte de pagos ("Para después").
 

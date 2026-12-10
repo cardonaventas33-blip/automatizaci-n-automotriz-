@@ -20,7 +20,7 @@ export async function AppHeader() {
           <Logo />
         </Link>
         <div className="order-3 w-full border-t border-line pt-1 md:order-none md:w-auto md:flex-1 md:border-0 md:pt-0">
-          <NavLinks />
+          <NavLinks isAdmin={user.role === "admin"} />
         </div>
         <div className="ml-auto flex items-center gap-3">
           <div className="hidden items-center gap-3 rounded-xl border border-line bg-panel px-3 py-1.5 sm:flex">

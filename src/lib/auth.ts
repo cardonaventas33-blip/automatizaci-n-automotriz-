@@ -36,3 +36,10 @@ export async function requireStaff(): Promise<StaffUser> {
     role: profile.role === "admin" ? "admin" : "asesor",
   };
 }
+
+/** Como requireStaff, pero solo deja pasar administradores (los asesores van al panel). */
+export async function requireAdmin(): Promise<StaffUser> {
+  const user = await requireStaff();
+  if (user.role !== "admin") redirect("/dashboard");
+  return user;
+}
