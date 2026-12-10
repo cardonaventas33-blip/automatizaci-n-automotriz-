@@ -110,3 +110,8 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 ## Pendiente de tu parte
 - Confirmar que apagaste "Allow new users to sign up" en Supabase.
 - (Opcional) Número de WhatsApp del taller para el botón "Escribir al taller".
+
+## Mejoras del carro 3D (diciembre 2026)
+- Fondo: foto 360° de un taller real ("Autoshop 01", Poly Haven, CC0) en `public/images/taller-360.jpg`.
+- Botones sobre el 3D: "Abrir puertas", "Abrir capó", "Abrir atrás" (giran sobre sus bisagras con animación suave).
+- Pendiente: definir qué quiere el usuario con los rines.

@@ -2,11 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { Canvas, useThree, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import {
   ContactShadows,
   Environment,
-  Grid,
   Lightformer,
   OrbitControls,
   useGLTF,
@@ -25,6 +24,7 @@ export type SceneProps = {
 const ORANGE = new THREE.Color("#f26b1d");
 const PAINT = "#1d3f78"; // azul como el del video
 const MODEL_URL = "/models/car.glb";
+const WORKSHOP_URL = "/images/taller-360.jpg";
 
 // ---------- Carro realista (modelo 3D "Car Concept", licencia CC BY 4.0) ----------
 
@@ -46,6 +46,15 @@ const zoneToComponent = (zone: string) => (zone === "capo" ? "motor" : zone);
 
 type Part = { mat: THREE.MeshStandardMaterial; zone: string; base: THREE.Color; baseIntensity: number };
 
+/** Partes que se abren. Cada una gira sobre su bisagra (eje local del modelo) hasta el ángulo indicado. */
+export type Openable = "puertas" | "capo" | "atras";
+const HINGES: { node: string; group: Openable; axis: [number, number, number]; angle: number }[] = [
+  { node: "BodyDoorLColor1", group: "puertas", axis: [0, 0, 1], angle: -1.05 },
+  { node: "BodyDoorRColor1", group: "puertas", axis: [0, 0, 1], angle: 1.05 },
+  { node: "BodyHood", group: "capo", axis: [1, 0, 0], angle: 0.85 },
+  { node: "BodyRearPanelsColor1", group: "atras", axis: [1, 0, 0], angle: -0.85 },
+];
+
 /** Pinta de naranja (brillo) las piezas de las zonas elegidas o con servicios. */
 function highlight(parts: Part[], selected: string | null, marked: string[], hovered: string | null) {
   const on = (key: string) => selected === key || marked.includes(key);
@@ -65,14 +74,37 @@ function highlight(parts: Part[], selected: string | null, marked: string[], hov
   }
 }
 
+type Hinge = {
+  node: THREE.Object3D;
+  group: Openable;
+  closed: THREE.Quaternion;
+  axis: THREE.Vector3;
+  angle: number;
+  t: number;
+};
+const tmpQ = new THREE.Quaternion();
+
+/** Avanza un poco la apertura/cierre de cada parte (se llama en cada cuadro). */
+function stepHinges(hinges: Hinge[], open: Record<Openable, boolean>, delta: number) {
+  for (const h of hinges) {
+    const target = open[h.group] ? 1 : 0;
+    if (Math.abs(h.t - target) < 0.001) continue;
+    h.t = THREE.MathUtils.damp(h.t, target, 7, delta);
+    const ease = h.t * h.t * (3 - 2 * h.t);
+    h.node.quaternion.copy(h.closed).multiply(tmpQ.setFromAxisAngle(h.axis, h.angle * ease));
+  }
+}
+
 function Car({
   selected,
   marked,
   onSelect,
+  open,
 }: {
   selected: string | null;
   marked: string[];
   onSelect?: (key: string) => void;
+  open: Record<Openable, boolean>;
 }) {
   const { scene } = useGLTF(MODEL_URL);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -114,6 +146,20 @@ function Car({
     });
     return { model, parts };
   }, [scene]);
+
+  // Bisagras: guardamos la posición cerrada de cada parte para girarla desde ahí.
+  const hinges = useMemo<Hinge[]>(
+    () =>
+      HINGES.flatMap((h) => {
+        const node = model.getObjectByName(h.node);
+        if (!node) return [];
+        return [{ ...h, node, closed: node.quaternion.clone(), axis: new THREE.Vector3(...h.axis).normalize(), t: 0 }];
+      }),
+    [model],
+  );
+
+  // Abre/cierra suavemente (cerca de medio segundo).
+  useFrame((_, delta) => stepHinges(hinges, open, delta));
 
   // Encender en naranja las zonas elegidas o con servicios.
   useEffect(() => highlight(parts, selected, marked, hovered), [parts, selected, marked, hovered]);
@@ -196,6 +242,8 @@ export default function Scene({
     timer.current = setTimeout(() => setPaused(false), 5000);
   };
   const spinning = !paused && !selected && !reducedMotion;
+  const [open, setOpen] = useState<Record<Openable, boolean>>({ puertas: false, capo: false, atras: false });
+  const toggleOpen = (k: Openable) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const light = useTheme() === "light";
   const sky = light ? "#e9eef5" : "#0a0f1a";
 
@@ -207,8 +255,16 @@ export default function Scene({
         camera={{ position: [6.6, 2.7, 6.2], fov: 34 }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
       >
+        {/* Color de respaldo mientras carga la foto del taller */}
         <color attach="background" args={[sky]} />
-        <fog attach="fog" args={[sky, 9, 18]} />
+        {/* Fondo: foto 360° de un taller real (Poly Haven, CC0) alrededor del carro. */}
+        <Suspense fallback={null}>
+          <Environment
+            files={WORKSHOP_URL}
+            background="only"
+            backgroundIntensity={light ? 1.05 : 0.8}
+          />
+        </Suspense>
 
         <ambientLight intensity={0.35} />
         <directionalLight
@@ -255,7 +311,7 @@ export default function Scene({
         </Environment>
 
         <Suspense fallback={null}>
-          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} />
+          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} open={open} />
         </Suspense>
         <CameraRig />
 
@@ -266,20 +322,6 @@ export default function Scene({
           blur={2.4}
           far={2}
         />
-        <Grid
-          position={[0, 0, 0]}
-          args={[30, 30]}
-          cellSize={0.5}
-          cellThickness={0.6}
-          cellColor={light ? "#c3cfdd" : "#1e3a5f"}
-          sectionSize={2.5}
-          sectionThickness={1}
-          sectionColor={light ? "#7c93b3" : "#2563eb"}
-          fadeDistance={16}
-          fadeStrength={1.5}
-          infiniteGrid
-        />
-
         <OrbitControls
           makeDefault
           enablePan={false}
@@ -299,10 +341,34 @@ export default function Scene({
         href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute top-2 right-3 text-[10px] text-slate-500 hover:text-slate-300"
+        className="absolute top-2 right-2 rounded-md bg-black/45 px-2 py-1 text-[10px] text-white/80 backdrop-blur-sm hover:text-white"
       >
         <span className="hidden sm:inline">Modelo 3D: </span>Car Concept · E. Chadwick / DGG · CC BY 4.0
+        <span className="hidden sm:inline"> · Taller: Poly Haven</span>
       </a>
+      {/* Abrir y cerrar partes del carro */}
+      <div className="absolute top-2 left-2 flex flex-col gap-1.5" role="group" aria-label="Abrir partes del carro">
+        {(
+          [
+            ["puertas", "Puertas"],
+            ["capo", "Capó"],
+            ["atras", "Atrás"],
+          ] as const
+        ).map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => toggleOpen(k)}
+            aria-pressed={open[k]}
+            className={`flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold backdrop-blur-sm transition active:scale-95 ${
+              open[k] ? "bg-accent text-white" : "bg-black/55 text-white hover:bg-black/70"
+            }`}
+          >
+            <span aria-hidden>{open[k] ? "▾" : "▸"}</span>
+            {open[k] ? `Cerrar ${label.toLowerCase()}` : `Abrir ${label.toLowerCase()}`}
+          </button>
+        ))}
+      </div>
       {/* Para teclado y lectores de pantalla: las zonas como botones (se ven solo al usar Tab). */}
       {interactive && onSelect && (
         <div className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:bottom-14 focus-within:left-3 focus-within:flex focus-within:flex-wrap focus-within:gap-2">

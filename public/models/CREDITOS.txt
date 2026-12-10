@@ -3,3 +3,6 @@ Autor: Eric Chadwick / Darmstadt Graphics Group GmbH (2024), a partir de un mode
 Fuente: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 Licencia: Creative Commons Atribucion 4.0 (CC BY 4.0) - https://creativecommons.org/licenses/by/4.0/
 Cambios: se quito el logo de Khronos, se quitaron las variantes de color, se pinto de azul y se comprimio (meshopt + WebP).
+
+Fondo del taller (public/images/taller-360.jpg)
+- "Autoshop 01" de Poly Haven (https://polyhaven.com/a/autoshop_01), licencia CC0 (dominio público).
