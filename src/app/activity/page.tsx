@@ -45,7 +45,7 @@ export default function ActivityPage({ searchParams }: { searchParams: SearchPar
       </Suspense>
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-white">Registro de actividad</h1>
+          <h1 className="font-display text-2xl font-semibold text-ink">Registro de actividad</h1>
           <p className="text-sm text-slate-400">Quién hizo qué y cuándo. Se llena solo; nadie lo puede editar.</p>
         </div>
         <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-panel" />}>
@@ -105,7 +105,7 @@ async function ActivityList({ searchParams }: { searchParams: SearchParams }) {
                     {a.icon}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm text-white">
+                    <span className="block text-sm text-ink">
                       <span className="font-semibold">{who}</span> · {a.label}
                     </span>
                     {l.detail && (

@@ -3,6 +3,7 @@ import { requireStaff } from "@/lib/auth";
 import { signOut } from "@/app/login/actions";
 import { Logo } from "./logo";
 import { NavLinks } from "./nav-links";
+import { ThemeToggle } from "./theme-toggle";
 
 /** Barra superior de las pantallas privadas. Debe ir dentro de un <Suspense>. */
 export async function AppHeader() {
@@ -28,12 +29,13 @@ export async function AppHeader() {
               {initials || "U"}
             </span>
             <span className="leading-tight">
-              <span className="block text-sm font-medium text-white">{user.name}</span>
+              <span className="block text-sm font-medium text-ink">{user.name}</span>
               <span className="block text-xs text-slate-400">
                 {user.role === "admin" ? "Administrador" : "Asesor"} · <span className="text-ok">Conectado</span>
               </span>
             </span>
           </div>
+          <ThemeToggle />
           <form action={signOut}>
             <button
               type="submit"

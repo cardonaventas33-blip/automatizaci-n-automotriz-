@@ -82,7 +82,14 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Menú: "Usuarios" y "Actividad" solo para admin; nombres cortos en celular para que todo quepa.
 - Probado con SQL: asesor ve 0 eventos y no puede hacerse admin; nadie sin sesión ve nada.
 
+### Modo claro (2026-12-10)
+- Botón ☀️/🌙 en la barra, el login, el inicio y la página del cliente. Recuerda la elección en ese dispositivo.
+- Los colores son variables en `src/app/globals.css` (`html[data-theme="light"]`); el texto principal usa `text-ink`.
+  El fondo del carro 3D también cambia.
+- Pantalla de error (`src/app/error.tsx`) que muestra la causa en vez de "This page couldn't load".
+
 ## Falta
+- Revisar por qué "Usuarios" falló en el iPhone (en el computador funciona); la pantalla de error nueva dirá la causa.
 - Que cada asesor pueda cambiar su propia contraseña (hoy recibe una temporal del admin).
 - Fase 6 en adelante (ver `docs/PLANO.md`, sección 8).
 - Borrar los carros de prueba cuando haya datos reales.

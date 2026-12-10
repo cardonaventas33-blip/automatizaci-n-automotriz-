@@ -74,7 +74,7 @@ async function PhotoDetail({ params }: { params: Params }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href={`/vehicle/${id}`}
-          className="inline-flex min-h-11 items-center text-sm font-medium text-slate-400 hover:text-white"
+          className="inline-flex min-h-11 items-center text-sm font-medium text-slate-400 hover:text-ink"
         >
           ← Volver a la ficha {photo.vehicle?.placa ? `de ${photo.vehicle.placa}` : ""}
         </Link>

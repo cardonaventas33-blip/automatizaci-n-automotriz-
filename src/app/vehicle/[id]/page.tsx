@@ -29,7 +29,7 @@ export default function VehiclePage({ params, searchParams }: { params: Params; 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
         <Link
           href="/dashboard"
-          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-slate-400 hover:text-white"
+          className="inline-flex min-h-11 items-center self-start text-sm font-medium text-slate-400 hover:text-ink"
         >
           ← Volver al panel
         </Link>
@@ -105,7 +105,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
           <span className="flex size-20 animate-[popIn_500ms_ease-out] items-center justify-center rounded-full border-4 border-ok text-4xl text-ok shadow-[0_0_40px_rgba(34,197,94,0.45)]">
             ✓
           </span>
-          <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">
+          <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
             ¡Orden de servicio generada con éxito!
           </h1>
           <p className="text-sm text-slate-400">
@@ -121,7 +121,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
             {v.placa}
           </p>
           <div>
-            <p className="font-display text-lg font-semibold text-white">
+            <p className="font-display text-lg font-semibold text-ink">
               {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
             </p>
             <p className="text-sm text-slate-400">Orden #{orderNo}</p>
@@ -158,7 +158,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
                   <li key={it.id} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
                     <span className="text-sm text-slate-500 tabular-nums">{n + 1}.</span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-white">{it.service_label}</p>
+                      <p className="text-sm font-medium text-ink">{it.service_label}</p>
                       <p className="text-xs text-slate-400">
                         {COMPONENTS.find((c) => c.key === it.component)?.title ?? it.component}
                       </p>
@@ -215,7 +215,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               {(events ?? []).map((e) => (
                 <li key={e.id} className="relative border-l-2 border-line pl-4">
                   <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-accent" aria-hidden />
-                  <p className="text-sm font-medium text-white">{statusInfo(e.status).label}</p>
+                  <p className="text-sm font-medium text-ink">{statusInfo(e.status).label}</p>
                   {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
                   <p className="text-xs text-slate-500">
                     {e.actor?.name || e.actor?.email || "—"} · {formatDate(e.created_at)}
@@ -224,7 +224,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               ))}
               <li className="relative border-l-2 border-line pl-4">
                 <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-slate-500" aria-hidden />
-                <p className="text-sm font-medium text-white">Recibido en el taller</p>
+                <p className="text-sm font-medium text-ink">Recibido en el taller</p>
                 <p className="text-xs text-slate-500">{formatDate(v.created_at)}</p>
               </li>
             </ol>

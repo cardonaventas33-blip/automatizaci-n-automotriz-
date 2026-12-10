@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { Database } from "@/lib/database.types";
 import { COMPONENTS } from "@/lib/services";
 import { STATUSES, statusInfo } from "@/lib/status";
@@ -37,8 +38,9 @@ export default function PublicTrackingPage({ params }: { params: Params }) {
   return (
     <div className="flex flex-1 flex-col">
       <header className="border-b border-line bg-panel/80 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center px-4 py-3">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <Logo />
+          <ThemeToggle />
         </div>
       </header>
       <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6">
@@ -92,7 +94,7 @@ async function Tracking({ params }: { params: Params }) {
           <p className="text-sm text-slate-400">
             {t.customer_first_name ? `Hola ${t.customer_first_name} 👋` : "Hola 👋"}
           </p>
-          <h1 className="font-display text-2xl font-semibold text-white">Así va tu vehículo</h1>
+          <h1 className="font-display text-2xl font-semibold text-ink">Así va tu vehículo</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p className="rounded-lg bg-accent px-3 py-1 font-display text-2xl font-semibold tracking-wider text-white">
@@ -117,7 +119,7 @@ async function Tracking({ params }: { params: Params }) {
                 aria-hidden
               />
               <span
-                className={`text-[10px] leading-tight sm:text-xs ${i === stepIndex ? "font-semibold text-white" : "text-slate-500"}`}
+                className={`text-[10px] leading-tight sm:text-xs ${i === stepIndex ? "font-semibold text-ink" : "text-slate-500"}`}
               >
                 <span className="sr-only">{i < stepIndex ? "Hecho: " : i === stepIndex ? "Ahora: " : "Pendiente: "}</span>
                 {s.label}
@@ -138,7 +140,7 @@ async function Tracking({ params }: { params: Params }) {
             {t.services.map((s, i) => (
               <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white">{s.label}</p>
+                  <p className="text-sm font-medium text-ink">{s.label}</p>
                   <p className="text-xs text-slate-400">{COMPONENTS.find((c) => c.key === s.component)?.title ?? ""}</p>
                 </div>
                 <span className={`text-xs font-medium ${s.done ? "text-ok" : "text-slate-400"}`}>
@@ -216,7 +218,7 @@ async function Tracking({ params }: { params: Params }) {
                 className={`absolute top-1 -left-[7px] size-3 rounded-full ${i === 0 ? "bg-accent" : "bg-slate-500"}`}
                 aria-hidden
               />
-              <p className="text-sm font-medium text-white">{e.title}</p>
+              <p className="text-sm font-medium text-ink">{e.title}</p>
               {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
               <p className="text-xs text-slate-500">{formatDate(e.at)}</p>
             </li>

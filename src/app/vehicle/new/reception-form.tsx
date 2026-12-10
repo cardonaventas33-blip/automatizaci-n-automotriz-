@@ -141,7 +141,7 @@ export function ReceptionForm() {
 
           {showMatch && match && (
             <div role="alert" className="animate-[fadeIn_200ms_ease-out] rounded-xl border border-accent/50 bg-accent/10 p-4">
-              <p className="font-display font-semibold text-white">Este carro ya está registrado</p>
+              <p className="font-display font-semibold text-ink">Este carro ya está registrado</p>
               <p className="mt-1 text-slate-200">
                 <strong className="text-accent">{match.placa}</strong> · {match.description}
                 {match.customerName ? ` · ${match.customerName}` : ""}
@@ -316,7 +316,7 @@ export function ReceptionForm() {
                   return (
                     <li key={s.key} className="flex items-center gap-3 px-4 py-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-white">{s.label}</p>
+                        <p className="text-sm font-medium text-ink">{s.label}</p>
                         <p className="text-xs text-slate-400">{s.hint}</p>
                       </div>
                       <button
@@ -340,7 +340,7 @@ export function ReceptionForm() {
 
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center px-3">
             <p className="rounded-full border border-line bg-panel/90 px-4 py-2 text-xs text-slate-300 backdrop-blur">
-              Zona: <strong className="text-white">{selectedComponent?.title ?? "ninguna"}</strong>
+              Zona: <strong className="text-ink">{selectedComponent?.title ?? "ninguna"}</strong>
               <span className="mx-2 text-slate-600">|</span>
               <span className="text-accent">
                 {items.length} {items.length === 1 ? "servicio" : "servicios"} en la orden
@@ -375,14 +375,14 @@ export function ReceptionForm() {
                     >
                       <span className="text-sm text-slate-500 tabular-nums">{n + 1}.</span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-white">{info.label}</p>
+                        <p className="truncate text-sm font-medium text-ink">{info.label}</p>
                         <p className="text-xs text-slate-400">{info.title}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => toggleService(i.component, i.service)}
                         aria-label={`Quitar ${info.label}`}
-                        className="flex size-10 items-center justify-center rounded-lg text-slate-400 hover:bg-line hover:text-white"
+                        className="flex size-10 items-center justify-center rounded-lg text-slate-400 hover:bg-line hover:text-ink"
                       >
                         ✕
                       </button>

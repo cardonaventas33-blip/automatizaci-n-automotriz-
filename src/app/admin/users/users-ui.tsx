@@ -33,7 +33,7 @@ export function UserRow({ user, isMe }: { user: User; isMe: boolean }) {
   return (
     <li className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center ${user.active ? "" : "opacity-60"}`}>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium text-white">
+        <p className="truncate font-medium text-ink">
           {user.name} {isMe && <span className="text-xs font-normal text-slate-400">(tú)</span>}
         </p>
         <p className="truncate text-sm text-slate-400">{user.email}</p>
@@ -135,7 +135,7 @@ export function NewUserForm() {
 
   return (
     <section className="h-fit rounded-2xl border border-line bg-panel" aria-labelledby="nuevo-usuario">
-      <h2 id="nuevo-usuario" className="border-b border-line px-5 py-4 text-sm font-semibold tracking-wide text-white uppercase">
+      <h2 id="nuevo-usuario" className="border-b border-line px-5 py-4 text-sm font-semibold tracking-wide text-ink uppercase">
         Nueva cuenta
       </h2>
       <form onSubmit={submit} className="flex flex-col gap-4 p-5">

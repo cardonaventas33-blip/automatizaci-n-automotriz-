@@ -14,7 +14,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <p className="text-4xl" aria-hidden>
         ⚠️
       </p>
-      <h1 className="font-display text-xl font-semibold text-white">Algo falló al abrir esta página</h1>
+      <h1 className="font-display text-xl font-semibold text-ink">Algo falló al abrir esta página</h1>
       <p className="text-sm text-slate-400">Toma una captura de esta pantalla y envíasela a soporte.</p>
       <p className="w-full rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-left text-xs break-words text-red-300">
         {error.name}: {error.message || "(sin detalle)"}

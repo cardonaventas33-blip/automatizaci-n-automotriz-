@@ -234,7 +234,7 @@ export function Annotator({ vehicleId, photoId, url, pins, canDeletePhoto }: Pro
                     {n + 1}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm break-words text-white">{p.text}</p>
+                    <p className="text-sm break-words text-ink">{p.text}</p>
                     <p className="text-xs text-slate-500">
                       {p.author} ·{" "}
                       {new Date(p.createdAt).toLocaleString("es-CO", {

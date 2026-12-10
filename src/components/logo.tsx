@@ -13,7 +13,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       </span>
       {!compact && (
         <span className="leading-tight">
-          <span className="block font-display text-lg font-semibold text-white">
+          <span className="block font-display text-lg font-semibold text-ink">
             Seguimiento <span className="text-accent">Taller</span>
           </span>
           <span className="block text-[10px] font-medium tracking-[0.18em] text-slate-400 uppercase">

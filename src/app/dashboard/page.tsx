@@ -72,7 +72,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
     <>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-semibold text-white sm:text-3xl">Panel de control</h1>
+          <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">Panel de control</h1>
           <p className="mt-1 text-slate-400">Vehículos en planta y su estado.</p>
         </div>
         <Link href="/vehicle/new" className={`${btnPrimary} min-h-14 px-6 text-lg`}>
@@ -120,7 +120,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
         </p>
       ) : !vehicles || vehicles.length === 0 ? (
         <div className={`${card} p-10 text-center`}>
-          <p className="font-display text-lg font-semibold text-white">
+          <p className="font-display text-lg font-semibold text-ink">
             {q || estado ? "No hay vehículos con esa búsqueda" : "Todavía no hay vehículos en planta"}
           </p>
           <p className="mt-1 text-slate-400">
@@ -145,7 +145,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
                     <span className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${s.tone}`}>{s.label}</span>
                   </div>
                   <div>
-                    <p className="font-medium text-white">
+                    <p className="font-medium text-ink">
                       {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
                     </p>
                     <p className="text-sm text-slate-400">{v.customer?.name ?? "Sin cliente"}</p>
@@ -177,7 +177,7 @@ function Kpi({ label, value, accent = false }: { label: string; value: number; a
   return (
     <div className={`${card} p-4`}>
       <p className="text-xs text-slate-400 sm:text-sm">{label}</p>
-      <p className={`font-display text-3xl font-semibold tabular-nums ${accent ? "text-accent" : "text-white"}`}>
+      <p className={`font-display text-3xl font-semibold tabular-nums ${accent ? "text-accent" : "text-ink"}`}>
         {value}
       </p>
     </div>

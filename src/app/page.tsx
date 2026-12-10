@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { btnPrimary, card } from "@/lib/ui";
 
 const pasos = [
@@ -23,9 +24,12 @@ export default function Home() {
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <Logo />
-          <Link href="/login" className="min-h-11 content-center rounded-lg px-4 text-sm font-medium text-slate-200 hover:text-white">
-            Iniciar sesión
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link href="/login" className="min-h-11 content-center rounded-lg px-4 text-sm font-medium text-slate-200 hover:text-ink">
+              Iniciar sesión
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -34,7 +38,7 @@ export default function Home() {
           <p className="text-sm font-medium tracking-widest text-accent uppercase">
             Plataforma para asesores automotrices
           </p>
-          <h1 className="font-display text-4xl leading-tight font-semibold text-balance text-white sm:text-6xl">
+          <h1 className="font-display text-4xl leading-tight font-semibold text-balance text-ink sm:text-6xl">
             Tu cliente ve su carro en el taller, paso a paso.
           </h1>
           <p className="max-w-2xl text-lg text-pretty text-slate-300">
@@ -56,7 +60,7 @@ export default function Home() {
         {pasos.map((paso, i) => (
           <article key={paso.titulo} className={`${card} p-6`}>
             <span className="font-display text-sm font-semibold text-accent">0{i + 1}</span>
-            <h2 className="mt-2 font-display text-lg font-semibold text-white">{paso.titulo}</h2>
+            <h2 className="mt-2 font-display text-lg font-semibold text-ink">{paso.titulo}</h2>
             <p className="mt-2 text-slate-400">{paso.texto}</p>
           </article>
         ))}

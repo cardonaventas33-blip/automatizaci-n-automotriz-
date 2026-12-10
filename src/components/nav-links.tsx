@@ -25,7 +25,7 @@ export function NavLinks({ isAdmin = false }: { isAdmin?: boolean }) {
             href={l.href}
             aria-current={active ? "page" : undefined}
             className={`relative flex min-h-11 items-center px-2.5 text-sm sm:px-3 font-medium whitespace-nowrap transition ${
-              active ? "text-accent" : "text-slate-300 hover:text-white"
+              active ? "text-accent" : "text-slate-300 hover:text-ink"
             }`}
           >
             <span className="sm:hidden">{l.short}</span>

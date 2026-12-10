@@ -12,6 +12,7 @@ import {
   useGLTF,
 } from "@react-three/drei";
 import { COMPONENTS } from "@/lib/services";
+import { useTheme } from "@/lib/theme";
 
 export type SceneProps = {
   selected: string | null;
@@ -195,6 +196,8 @@ export default function Scene({
     timer.current = setTimeout(() => setPaused(false), 5000);
   };
   const spinning = !paused && !selected && !reducedMotion;
+  const light = useTheme() === "light";
+  const sky = light ? "#e9eef5" : "#0a0f1a";
 
   return (
     <div className="relative h-full w-full">
@@ -204,8 +207,8 @@ export default function Scene({
         camera={{ position: [6.6, 2.7, 6.2], fov: 34 }}
         gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
       >
-        <color attach="background" args={["#0a0f1a"]} />
-        <fog attach="fog" args={["#0a0f1a", 9, 18]} />
+        <color attach="background" args={[sky]} />
+        <fog attach="fog" args={[sky, 9, 18]} />
 
         <ambientLight intensity={0.35} />
         <directionalLight
@@ -268,10 +271,10 @@ export default function Scene({
           args={[30, 30]}
           cellSize={0.5}
           cellThickness={0.6}
-          cellColor="#1e3a5f"
+          cellColor={light ? "#c3cfdd" : "#1e3a5f"}
           sectionSize={2.5}
           sectionThickness={1}
-          sectionColor="#2563eb"
+          sectionColor={light ? "#7c93b3" : "#2563eb"}
           fadeDistance={16}
           fadeStrength={1.5}
           infiniteGrid
@@ -309,7 +312,7 @@ export default function Scene({
               type="button"
               onClick={() => onSelect(c.key)}
               aria-pressed={selected === c.key}
-              className="rounded-lg bg-panel px-3 py-2 text-xs text-white ring-1 ring-line"
+              className="rounded-lg bg-panel px-3 py-2 text-xs text-ink ring-1 ring-line"
             >
               {c.title}
             </button>
