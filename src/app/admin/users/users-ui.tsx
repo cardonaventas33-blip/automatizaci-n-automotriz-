@@ -14,8 +14,12 @@ export function UserRow({ user, isMe }: { user: User; isMe: boolean }) {
   function run(fn: () => Promise<{ ok: true } | { ok: false; error: string }>) {
     setError("");
     startTransition(async () => {
-      const res = await fn();
-      if (!res.ok) setError(res.error);
+      try {
+        const res = await fn();
+        if (!res.ok) setError(res.error);
+      } catch {
+        setError("No se pudo conectar con el servidor. Recarga la página e intenta de nuevo.");
+      }
     });
   }
 
@@ -108,7 +112,12 @@ export function NewUserForm() {
     e.preventDefault();
     setMsg(null);
     startTransition(async () => {
-      const res = await createStaffUser({ name, email, role, password });
+      let res: Awaited<ReturnType<typeof createStaffUser>>;
+      try {
+        res = await createStaffUser({ name, email, role, password });
+      } catch {
+        res = { ok: false, error: "No se pudo conectar con el servidor. Recarga la página e intenta de nuevo." };
+      }
       if (!res.ok) {
         setMsg({ kind: "error", text: res.error });
         return;

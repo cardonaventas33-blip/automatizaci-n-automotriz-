@@ -23,6 +23,16 @@ const newUserSchema = z.object({
 /** Crea una cuenta nueva ya activa. La contraseña la maneja Supabase (nunca se guarda en nuestra base). */
 export async function createStaffUser(input: z.input<typeof newUserSchema>): Promise<Result> {
   await requireAdmin();
+  try {
+    return await createStaffUserInner(input);
+  } catch (e) {
+    const err = e as { name?: string; message?: string };
+    console.error("createStaffUser EXCEPCION", err?.name, err?.message);
+    return { ok: false, error: `Error inesperado del servidor (${err?.name ?? "desconocido"}: ${(err?.message ?? "").slice(0, 120)}).` };
+  }
+}
+
+async function createStaffUserInner(input: z.input<typeof newUserSchema>): Promise<Result> {
   const parsed = newUserSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Datos no válidos." };
   const { name, email, role, password } = parsed.data;
