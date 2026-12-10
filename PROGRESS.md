@@ -3,7 +3,10 @@
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 0: Preparación** — en curso (falta subir a GitHub y publicar en Vercel).
+**Fase 0: Preparación** — terminada el 2026-12-09.
+**Siguiente: Fase 1 (Autenticación y modelos básicos)** — espera tu "sigue".
+
+Página publicada: https://automatizaci-n-automotriz.vercel.app
 
 ## Hecho
 - Plano guardado en `docs/PLANO.md`.
@@ -13,12 +16,14 @@
 - Página de inicio `/` en español, probada en computador y celular, sin errores.
 - `.env.local` creado con las variables vacías (protegido por `.gitignore`) y `.env.example` de referencia.
 - Repositorio Git local con commit inicial.
-
 - Código en GitHub (privado): `cardonaventas33-blip/automatizaci-n-automotriz-`, rama `main`.
 - Proyecto creado en Vercel (equipo "tres leones") y conectado al repositorio.
 
-## Falta (Fase 0)
-- Primera publicación en producción: https://automatizaci-n-automotriz.vercel.app
+- Publicada en Vercel y revisada en celular, sin errores. Cada push a `main` publica solo.
+
+## Falta
+- Fase 1 en adelante (ver `docs/PLANO.md`, sección 8).
+- Ojo: al importar en Vercel la primera publicación no quedó como producción; se resolvió con un push nuevo.
 
 ## Decisiones tomadas
 - Nombre de trabajo de la app: "Seguimiento de Taller" (se puede cambiar cuando tengas marca).
