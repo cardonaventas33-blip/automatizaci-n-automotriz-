@@ -3,9 +3,9 @@
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 2: Recepción rápida + diseño del video + diagnóstico 3D** — terminada y publicada el 2026-12-09.
-Probada por el usuario: inició sesión y creó una orden real con 5 servicios.
-**Siguiente: Fase 3 (fotos y marcas sobre fotos)** — espera tu "sigue".
+**Fase 3: Fotos y marcas sobre fotos** — construida y probada (seguridad en la base + vista previa) el 2026-12-09.
+Falta: publicarla y que la pruebes con fotos reales desde el celular o la tablet.
+**Siguiente: Fase 4 (link público de seguimiento para el cliente)** — espera tu "sigue".
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
 
@@ -40,8 +40,18 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
   lista de servicios, cliente, vehículo y el 3D con las zonas marcadas en naranja.
 - Panel con 3 indicadores (en planta, nuevos hoy, en diagnóstico) y conteo de servicios por carro.
 
+### Fase 3
+- Almacén privado `vehicle-photos` en Supabase (solo JPG/PNG/WebP, máx. 5 MB) y tablas `photos` y
+  `annotations` con RLS (`supabase/migrations/0004_fotos.sql`). Probado: el personal sube y marca;
+  extraños y gente sin sesión ven 0 fotos y no pueden subir; no se puede poner un pin a nombre de otro.
+- Ficha del carro: sección "Fotos del vehículo" con botón grande "Agregar foto" (cámara o galería, varias a la vez).
+  La foto se achica en el celular (máx. 1600 px) antes de subirla; el servidor revisa que sea una imagen real.
+- `/vehicle/[id]/foto/[photoId]`: botón "Marcar" → tocar el punto → escribir qué se encontró → "Guardar marca".
+  Pines numerados, lista con autor y hora, quitar marca (autor o admin), borrar foto, pasar a la foto anterior/siguiente.
+- Las fotos se ven con enlaces temporales de 1 hora (nunca públicos).
+
 ## Falta
-- Fase 3 en adelante (ver `docs/PLANO.md`, sección 8).
+- Fase 4 en adelante (ver `docs/PLANO.md`, sección 8). Los pines se mostrarán al cliente en la página pública (Fase 4).
 - Borrar los carros de prueba cuando haya datos reales.
 - Más adelante: precios y comprobante (como el del video) → con la parte de pagos ("Para después").
 

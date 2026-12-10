@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { statusInfo } from "@/lib/status";
 import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
 import { OrderViewer } from "./order-viewer";
+import { PhotosCard, type PhotoThumb } from "./photos-card";
 
 export const metadata: Metadata = {
   title: "Ficha del vehículo · Seguimiento Taller",
@@ -46,7 +47,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
   if (!z.string().uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [{ data: v }, { data: items }] = await Promise.all([
+  const [{ data: v }, { data: items }, { data: photoRows }] = await Promise.all([
     supabase
       .from("vehicles")
       .select(
@@ -59,9 +60,29 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       .select("id, component, service_label, note, done, created_at")
       .eq("vehicle_id", id)
       .order("created_at"),
+    supabase
+      .from("photos")
+      .select("id, storage_path, annotations(count)")
+      .eq("vehicle_id", id)
+      .order("created_at"),
   ]);
 
   if (!v) notFound();
+
+  // Las fotos son privadas: se muestran con enlaces temporales (1 hora).
+  const photoList = photoRows ?? [];
+  const { data: signed } = photoList.length
+    ? await supabase.storage.from("vehicle-photos").createSignedUrls(
+        photoList.map((p) => p.storage_path),
+        3600,
+      )
+    : { data: [] };
+  const urlByPath = new Map((signed ?? []).map((u) => [u.path, u.signedUrl]));
+  const photos: PhotoThumb[] = photoList.map((p) => ({
+    id: p.id,
+    url: urlByPath.get(p.storage_path) ?? null,
+    pins: p.annotations?.[0]?.count ?? 0,
+  }));
   const s = statusInfo(v.status);
   const services = items ?? [];
   const marked = [...new Set(services.map((i) => i.component))];
@@ -104,6 +125,8 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
           {s.label}
         </span>
       </section>
+
+      <PhotosCard vehicleId={v.id} photos={photos} />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(320px,400px)_1fr]">
         <div className="flex flex-col gap-5">

@@ -69,6 +69,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      photos: {
+        Row: {
+          created_at: string;
+          id: string;
+          storage_path: string;
+          taken_by: string | null;
+          vehicle_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          storage_path: string;
+          taken_by?: string | null;
+          vehicle_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          storage_path?: string;
+          taken_by?: string | null;
+          vehicle_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photos_vehicle_id_fkey";
+            columns: ["vehicle_id"];
+            isOneToOne: false;
+            referencedRelation: "vehicles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "photos_taken_by_fkey";
+            columns: ["taken_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      annotations: {
+        Row: {
+          author_id: string | null;
+          created_at: string;
+          id: string;
+          photo_id: string;
+          text: string;
+          x_pct: number;
+          y_pct: number;
+        };
+        Insert: {
+          author_id?: string | null;
+          created_at?: string;
+          id?: string;
+          photo_id: string;
+          text: string;
+          x_pct: number;
+          y_pct: number;
+        };
+        Update: {
+          author_id?: string | null;
+          created_at?: string;
+          id?: string;
+          photo_id?: string;
+          text?: string;
+          x_pct?: number;
+          y_pct?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "annotations_photo_id_fkey";
+            columns: ["photo_id"];
+            isOneToOne: false;
+            referencedRelation: "photos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "annotations_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       service_items: {
         Row: {
           component: string;
