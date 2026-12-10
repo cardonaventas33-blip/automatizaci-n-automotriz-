@@ -32,7 +32,11 @@ const WORKSHOP_URL = "/images/taller-360.jpg";
 function zoneOf(path: string[], materialName: string): string | null {
   // El primer nombre es la raíz del modelo (contiene todo); no sirve para decidir.
   const names = (path.length > 1 ? path.slice(1) : path).join("/");
-  if (/Wheel/.test(names)) return /^Tire/.test(materialName) ? "llantas" : "frenos";
+  if (/Wheel/.test(names)) {
+    if (/^Tire/.test(materialName)) return "llantas";
+    if (/^Rim/.test(materialName)) return "rines";
+    return "frenos";
+  }
   if (/Headlights|Taillights|Turnsignals/.test(names)) return "iluminacion";
   if (materialName === "Glass") return "vidrios";
   if (/BodyHood|Engine/.test(names)) return "capo";

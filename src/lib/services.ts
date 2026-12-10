@@ -21,6 +21,17 @@ export const COMPONENTS: Component[] = [
     ],
   },
   {
+    key: "rines",
+    title: "Rines",
+    position: [1.25, 0.38, 1.18],
+    services: [
+      { key: "reparar_rin", label: "Reparación de rin", hint: "Rin torcido, golpeado o fisurado" },
+      { key: "pintura_rines", label: "Pintura / restauración de rines", hint: "Rayones o pintura pelada" },
+      { key: "cambio_rines", label: "Cambio de rines", hint: "Daño irreparable o mejora estética" },
+      { key: "valvulas", label: "Cambio de válvulas", hint: "La llanta pierde aire por el rin" },
+    ],
+  },
+  {
     key: "frenos",
     title: "Frenos",
     position: [-1.55, 0.38, 1.12],

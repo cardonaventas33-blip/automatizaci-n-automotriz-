@@ -268,7 +268,7 @@ export function ReceptionForm() {
           <h2 id="diag-title" className={cardTitle}>
             Diagnóstico interactivo 3D
           </h2>
-          <p className={cardSubtitle}>Toca una parte del carro (llanta, capó, vidrio, puerta, luces) para ver sus servicios. Arrastra para girarlo.</p>
+          <p className={cardSubtitle}>Toca una parte del carro (llanta, rin, capó, vidrio, puerta, luces) para ver sus servicios. Arrastra para girarlo.</p>
         </div>
 
         <div className="relative h-[380px] sm:h-[460px] lg:h-[min(640px,calc(100dvh-190px))]">

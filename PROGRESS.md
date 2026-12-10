@@ -114,4 +114,4 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 ## Mejoras del carro 3D (diciembre 2026)
 - Fondo: foto 360° de un taller real ("Autoshop 01", Poly Haven, CC0) en `public/images/taller-360.jpg`.
 - Botones sobre el 3D: "Abrir puertas", "Abrir capó", "Abrir atrás" (giran sobre sus bisagras con animación suave).
-- Pendiente: definir qué quiere el usuario con los rines.
+- Rines: zona nueva en el 3D (tocar el rin) con servicios de reparación, pintura, cambio de rines y válvulas.
