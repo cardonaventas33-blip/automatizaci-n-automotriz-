@@ -3,8 +3,8 @@
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 3: Fotos y marcas sobre fotos** — construida y probada (seguridad en la base + vista previa) el 2026-12-09.
-Falta: publicarla y que la pruebes con fotos reales desde el celular o la tablet.
+**Fase 3: Fotos y marcas sobre fotos** — terminada y publicada el 2026-12-09.
+Probada por el usuario: subió 2 fotos reales (~335 KB c/u tras comprimir) y guardó una marca.
 **Siguiente: Fase 4 (link público de seguimiento para el cliente)** — espera tu "sigue".
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
