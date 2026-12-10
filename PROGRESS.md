@@ -33,7 +33,7 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Funciones en Supabase: `create_reception` (cliente + vehículo + servicios en un solo paso) y `receive_again`
   (`supabase/migrations/0002_recepcion.sql`, `0003_orden_servicios.sql`). Tabla `service_items` con RLS.
 - **Diseño del video del usuario:** toda la app en oscuro con naranja (#f26b1d), barra con logo y menú.
-- **Diagnóstico 3D real** (three.js): carro dibujado con código (no se descargó ningún modelo), se gira con el dedo,
+- **Diagnóstico 3D real** (three.js): carro realista (modelo deportivo), se gira con el dedo,
   7 zonas para tocar (llantas, frenos, motor, iluminación, vidrios, carrocería, batería). Cada zona abre su
   tarjeta con servicios y "+ Añadir". Catálogo en `src/lib/services.ts`.
 - "Iniciar orden de servicio" → ficha `/vehicle/[id]` con "¡Orden de servicio generada con éxito!",
@@ -52,8 +52,9 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Las cuentas se crean desde Supabase (registro público desactivado); en la Fase 5 el admin las creará desde la app.
 - Estados del vehículo: recibido, en diagnóstico, listo para aprobación, en reparación, listo para entrega, entregado.
 - Placa: solo letras y números en mayúscula (4 a 8), única. Un carro que vuelve se "recibe de nuevo".
-- 3D hecho con código (no con un modelo descargado): carga rápido y sin licencias. Se puede cambiar
-  por un modelo 3D más realista (.glb) si consigues uno.
+- Carro 3D realista: modelo "Car Concept" (Khronos, CC BY 4.0) en `public/models/car.glb`, sin logo,
+  pintado de azul y comprimido de 11,8 MB a 2,6 MB. El crédito obligatorio se ve en la esquina del 3D
+  y está en `public/models/CREDITOS.txt`. Las zonas se resaltan por el nombre de cada pieza del modelo.
 - En pruebas locales corre en el puerto 3001 (el 3000 es del CRM).
 
 ## Pendiente de tu parte

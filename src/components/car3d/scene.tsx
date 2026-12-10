@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -9,6 +9,7 @@ import {
   Grid,
   Lightformer,
   OrbitControls,
+  useGLTF,
 } from "@react-three/drei";
 import { COMPONENTS } from "@/lib/services";
 
@@ -20,110 +21,39 @@ export type SceneProps = {
   interactive?: boolean;
 };
 
-const ORANGE = "#f26b1d";
-const BODY = "#24477c";
+const ORANGE = new THREE.Color("#f26b1d");
+const PAINT = "#1d3f78"; // azul como el del video
+const MODEL_URL = "/models/car.glb";
 
-// ---------- Geometrías del carro (se crean una vez) ----------
+// ---------- Carro realista (modelo 3D "Car Concept", licencia CC BY 4.0) ----------
 
-function useBodyGeometry() {
-  return useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(-2.25, 0.3);
-    s.lineTo(-1.83, 0.3);
-    s.absarc(-1.36, 0.34, 0.47, Math.PI, 0, true); // arco rueda trasera
-    s.lineTo(0.91, 0.3);
-    s.absarc(1.38, 0.34, 0.47, Math.PI, 0, true); // arco rueda delantera
-    s.lineTo(2.2, 0.3);
-    s.quadraticCurveTo(2.36, 0.32, 2.34, 0.5);
-    s.lineTo(2.3, 0.72);
-    s.quadraticCurveTo(2.26, 0.84, 2.0, 0.88);
-    s.lineTo(0.98, 0.99);
-    s.lineTo(-1.62, 1.02);
-    s.quadraticCurveTo(-2.15, 1.0, -2.26, 0.92);
-    s.lineTo(-2.31, 0.66);
-    s.quadraticCurveTo(-2.33, 0.36, -2.25, 0.3);
-
-    const depth = 1.5;
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.16,
-      bevelSize: 0.06,
-      bevelSegments: 8,
-      curveSegments: 24,
-    });
-    g.translate(0, 0, -depth / 2);
-    return g;
-  }, []);
+/** Dice a qué zona del diagnóstico pertenece cada pieza del modelo, según su nombre. */
+function zoneOf(path: string[], materialName: string): string | null {
+  const names = path.join("/");
+  if (/Wheel/.test(names)) return /Brake/.test(names) ? "frenos" : "llantas";
+  if (/Headlights|Taillights|Turnsignals/.test(names)) return "iluminacion";
+  if (/Window|Windshield(?!Gasket|Wipers)|Rearwindow/.test(names)) return "vidrios";
+  if (/BodyHood|^.*\/Engine$|^Engine$/.test(names)) return "capo";
+  if (/^Paint/.test(materialName)) return "carroceria";
+  return null;
 }
 
-function useCabinGeometry() {
-  return useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(0.98, 0.98);
-    s.quadraticCurveTo(0.45, 1.3, 0.1, 1.42);
-    s.lineTo(-0.82, 1.43);
-    s.quadraticCurveTo(-1.3, 1.3, -1.62, 1.0);
-    s.lineTo(0.98, 0.98);
-    const depth = 1.34;
-    const g = new THREE.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.06,
-      bevelSegments: 4,
-      curveSegments: 20,
-    });
-    g.translate(0, 0, -depth / 2);
-    return g;
-  }, []);
-}
+type Part = { mat: THREE.MeshStandardMaterial; zone: string; base: THREE.Color; baseIntensity: number };
 
-// ---------- Piezas ----------
-
-function Wheel({
-  position,
-  glow,
-}: {
-  position: [number, number, number];
-  glow: boolean;
-}) {
-  const side = Math.sign(position[2]);
-  return (
-    <group position={position} rotation={[Math.PI / 2, 0, 0]}>
-      <mesh castShadow>
-        <cylinderGeometry args={[0.36, 0.36, 0.26, 40]} />
-        <meshStandardMaterial
-          color="#111318"
-          roughness={0.85}
-          emissive={glow ? ORANGE : "#000000"}
-          emissiveIntensity={glow ? 0.9 : 0}
-        />
-      </mesh>
-      <mesh position={[0, side * 0.135, 0]}>
-        <cylinderGeometry args={[0.23, 0.23, 0.02, 32]} />
-        <meshStandardMaterial
-          color="#b9c2cf"
-          metalness={0.9}
-          roughness={0.25}
-        />
-      </mesh>
-      {[0, 1, 2, 3, 4].map((i) => (
-        <mesh
-          key={i}
-          position={[0, side * 0.15, 0]}
-          rotation={[0, (i * Math.PI * 2) / 5, 0]}
-        >
-          <boxGeometry args={[0.04, 0.02, 0.42]} />
-          <meshStandardMaterial
-            color="#8d97a5"
-            metalness={0.9}
-            roughness={0.3}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
+/** Pinta de naranja (brillo) las piezas de las zonas elegidas o con servicios. */
+function highlight(parts: Part[], selected: string | null, marked: string[]) {
+  const on = (key: string) => selected === key || marked.includes(key);
+  for (const p of parts) {
+    const lit = p.zone === "capo" ? on("motor") || on("bateria") : on(p.zone);
+    if (lit) {
+      p.mat.emissive.copy(ORANGE);
+      p.mat.emissiveIntensity =
+        p.zone === "carroceria" ? 0.16 : p.zone === "capo" ? 0.3 : p.zone === "vidrios" ? 0.45 : 0.5;
+    } else {
+      p.mat.emissive.copy(p.base);
+      p.mat.emissiveIntensity = p.baseIntensity;
+    }
+  }
 }
 
 function Car({
@@ -133,100 +63,60 @@ function Car({
   selected: string | null;
   marked: string[];
 }) {
-  const body = useBodyGeometry();
-  const cabin = useCabinGeometry();
-  const on = (key: string) => selected === key || marked.includes(key);
+  const { scene } = useGLTF(MODEL_URL);
 
-  return (
-    <group>
-      {/* Carrocería */}
-      <mesh geometry={body} castShadow receiveShadow>
-        <meshPhysicalMaterial
-          color={BODY}
-          metalness={0.55}
-          roughness={0.32}
-          clearcoat={1}
-          clearcoatRoughness={0.08}
-          emissive={on("carroceria") ? ORANGE : "#000000"}
-          emissiveIntensity={on("carroceria") ? 0.25 : 0}
-        />
-      </mesh>
+  // Copia del modelo con materiales propios, para poder pintarlo y resaltar zonas.
+  const { model, parts } = useMemo(() => {
+    const model = scene.clone(true);
+    const parts: Part[] = [];
+    const cache = new Map<string, THREE.MeshStandardMaterial>();
+    model.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const path: string[] = [];
+      for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (o.name) path.unshift(o.name);
+      const swap = (m: THREE.Material) => {
+        const src = m as THREE.MeshStandardMaterial;
+        const zone = zoneOf(path, src.name);
+        if (!zone) {
+          if (/^Paint 1/.test(src.name)) src.color.set(PAINT);
+          return src;
+        }
+        // Un material propio por zona y material original.
+        const id = `${zone}:${src.uuid}`;
+        let mat = cache.get(id);
+        if (!mat) {
+          mat = src.clone();
+          if (/^Paint 1/.test(src.name)) mat.color.set(PAINT);
+          cache.set(id, mat);
+          parts.push({ mat, zone, base: mat.emissive.clone(), baseIntensity: mat.emissiveIntensity });
+        }
+        return mat;
+      };
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
+    });
+    return { model, parts };
+  }, [scene]);
 
-      {/* Cabina de vidrio */}
-      <mesh geometry={cabin} castShadow>
-        <meshPhysicalMaterial
-          color="#0b1220"
-          metalness={0.2}
-          roughness={0.05}
-          transmission={0}
-          clearcoat={1}
-          emissive={on("vidrios") ? ORANGE : "#000000"}
-          emissiveIntensity={on("vidrios") ? 0.45 : 0}
-        />
-      </mesh>
-      {/* Techo */}
-      <mesh position={[-0.36, 1.47, 0]} castShadow>
-        <boxGeometry args={[0.95, 0.04, 1.36]} />
-        <meshPhysicalMaterial
-          color={BODY}
-          metalness={0.55}
-          roughness={0.3}
-          clearcoat={1}
-        />
-      </mesh>
+  // Encender en naranja las zonas elegidas o con servicios.
+  useEffect(() => highlight(parts, selected, marked), [parts, selected, marked]);
 
-      {/* Capó (resalta motor / batería) */}
-      {(on("motor") || on("bateria")) && (
-        <mesh position={[1.5, 1.01, 0]} rotation={[0, 0, -0.107]}>
-          <boxGeometry args={[1.0, 0.01, 1.55]} />
-          <meshBasicMaterial color={ORANGE} transparent opacity={0.5} toneMapped={false} />
-        </mesh>
-      )}
-
-      {/* Farolas y stops */}
-      {[0.6, -0.6].map((z) => (
-        <group key={z}>
-          <mesh position={[2.3, 0.76, z]}>
-            <boxGeometry args={[0.12, 0.1, 0.42]} />
-            <meshStandardMaterial
-              color="#dbeafe"
-              emissive={on("iluminacion") ? ORANGE : "#9cc9ff"}
-              emissiveIntensity={on("iluminacion") ? 3 : 1.6}
-            />
-          </mesh>
-          <mesh position={[-2.33, 0.82, z]}>
-            <boxGeometry args={[0.06, 0.1, 0.38]} />
-            <meshStandardMaterial
-              color="#7f1d1d"
-              emissive="#ef4444"
-              emissiveIntensity={1.2}
-            />
-          </mesh>
-        </group>
-      ))}
-      {/* Parrilla */}
-      <mesh position={[2.33, 0.55, 0]}>
-        <boxGeometry args={[0.05, 0.16, 0.9]} />
-        <meshStandardMaterial color="#0b0f17" metalness={0.6} roughness={0.4} />
-      </mesh>
-
-      {/* Ruedas */}
-      <Wheel position={[1.38, 0.36, 0.84]} glow={on("llantas")} />
-      <Wheel position={[1.38, 0.36, -0.84]} glow={on("llantas")} />
-      <Wheel position={[-1.36, 0.36, 0.84]} glow={on("frenos")} />
-      <Wheel position={[-1.36, 0.36, -0.84]} glow={on("frenos")} />
-    </group>
-  );
+  // El modelo mira hacia +z; lo giramos para que el frente quede hacia +x como los puntos.
+  return <primitive object={model} rotation={[0, Math.PI / 2, 0]} position={[-0.24, 0, 0]} />;
 }
+
+useGLTF.preload(MODEL_URL);
 
 /** Acerca o aleja la cámara según el ancho del recuadro (celular vertical vs. pantalla ancha). */
 function CameraRig() {
   const { camera, size } = useThree();
   const aspect = size.width / Math.max(size.height, 1);
   useEffect(() => {
-    const dist = aspect < 0.9 ? 10.5 : aspect < 1.3 ? 8.6 : 7.2;
+    const dist = aspect < 0.9 ? 10 : aspect < 1.3 ? 8.2 : 6.9;
     const dir = new THREE.Vector3(6.6, 2.7, 6.2).normalize();
-    camera.position.copy(dir.multiplyScalar(dist)).add(new THREE.Vector3(0.2, 0.3, 0));
+    camera.position.copy(dir.multiplyScalar(dist)).add(new THREE.Vector3(0, 0.5, 0));
     camera.updateProjectionMatrix();
   }, [camera, aspect]);
   return null;
@@ -371,9 +261,9 @@ export default function Scene({
           />
         </Environment>
 
-        <group position={[0, 0, 0]}>
+        <Suspense fallback={null}>
           <Car selected={selected} marked={marked} />
-        </group>
+        </Suspense>
         <Projector refs={refs} />
         <CameraRig />
 
@@ -401,7 +291,7 @@ export default function Scene({
         <OrbitControls
           makeDefault
           enablePan={false}
-          target={[0.2, 0.7, 0]}
+          target={[0, 0.5, 0]}
           minDistance={5}
           maxDistance={13}
           minPolarAngle={0.75}
@@ -411,6 +301,14 @@ export default function Scene({
           enableDamping
         />
       </Canvas>
+      <a
+        href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="absolute top-2 right-3 text-[10px] text-slate-500 hover:text-slate-300"
+      >
+        <span className="hidden sm:inline">Modelo 3D: </span>Car Concept · E. Chadwick / DGG · CC BY 4.0
+      </a>
       <Hotspots
         refs={refs}
         selected={interactive ? selected : null}

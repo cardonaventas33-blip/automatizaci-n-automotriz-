@@ -13,7 +13,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "llantas",
     title: "Llantas",
-    position: [1.38, 0.34, 0.98],
+    position: [1.25, 0.38, 1.12],
     services: [
       { key: "balanceo", label: "Rotación y balanceo", hint: "Desgaste irregular o vibración" },
       { key: "cambio_llantas", label: "Cambio de llantas", hint: "Labrado bajo el mínimo" },
@@ -23,7 +23,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "frenos",
     title: "Frenos",
-    position: [-1.36, 0.34, 0.98],
+    position: [-1.55, 0.38, 1.12],
     services: [
       { key: "pastillas", label: "Cambio de pastillas", hint: "Ruido o pedal largo" },
       { key: "discos", label: "Rectificar discos", hint: "Vibración al frenar" },
@@ -33,7 +33,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "motor",
     title: "Motor",
-    position: [1.55, 0.98, 0],
+    position: [1.6, 0.82, 0],
     services: [
       { key: "aceite", label: "Aceite y filtros", hint: "Mantenimiento preventivo" },
       { key: "revision_motor", label: "Revisión general del motor", hint: "Ruidos, testigo encendido" },
@@ -43,7 +43,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "iluminacion",
     title: "Iluminación",
-    position: [2.24, 0.78, 0.62],
+    position: [1.95, 0.66, 0.72],
     services: [
       { key: "ajuste_faros", label: "Ajuste de farolas", hint: "Luz desalineada" },
       { key: "bombillos", label: "Cambio de bombillos", hint: "Luz fundida o débil" },
@@ -52,7 +52,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "vidrios",
     title: "Vidrios",
-    position: [0.72, 1.28, 0],
+    position: [0.45, 1.0, 0],
     services: [
       { key: "parabrisas", label: "Parabrisas", hint: "Fisura o impacto" },
       { key: "plumillas", label: "Cambio de plumillas", hint: "Barren mal o hacen ruido" },
@@ -61,7 +61,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "carroceria",
     title: "Carrocería",
-    position: [-0.1, 0.72, 0.94],
+    position: [-0.05, 0.6, 1.22],
     services: [
       { key: "latoneria", label: "Latonería", hint: "Golpe o abolladura" },
       { key: "pintura", label: "Pintura", hint: "Rayón o pintura dañada" },
@@ -71,7 +71,7 @@ export const COMPONENTS: Component[] = [
   {
     key: "bateria",
     title: "Batería y eléctrico",
-    position: [1.85, 0.9, -0.45],
+    position: [1.55, 0.78, -0.5],
     services: [
       { key: "bateria", label: "Prueba / cambio de batería", hint: "Arranque débil" },
       { key: "electrico", label: "Revisión eléctrica", hint: "Fallas en luces o tablero" },

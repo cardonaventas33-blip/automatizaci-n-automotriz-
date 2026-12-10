@@ -1,0 +1,5 @@
+Modelo 3D: "Car Concept"
+Autor: Eric Chadwick / Darmstadt Graphics Group GmbH (2024), a partir de un modelo de dominio publico (CC0) de "Unity Fan".
+Fuente: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Licencia: Creative Commons Atribucion 4.0 (CC BY 4.0) - https://creativecommons.org/licenses/by/4.0/
+Cambios: se quito el logo de Khronos, se quitaron las variantes de color, se pinto de azul y se comprimio (meshopt + WebP).
