@@ -3,8 +3,8 @@
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 2: Recepción rápida + diseño del video + diagnóstico 3D** — construida y probada en la base el 2026-12-09.
-Falta: publicarla y que pruebes con tu usuario (login → nueva recepción → marcar en el 3D → orden creada).
+**Fase 2: Recepción rápida + diseño del video + diagnóstico 3D** — terminada y publicada el 2026-12-09.
+Probada por el usuario: inició sesión y creó una orden real con 5 servicios.
 **Siguiente: Fase 3 (fotos y marcas sobre fotos)** — espera tu "sigue".
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
@@ -58,5 +58,4 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - En pruebas locales corre en el puerto 3001 (el 3000 es del CRM).
 
 ## Pendiente de tu parte
-- Iniciar sesión con tu usuario y probar una recepción completa (la base dice que aún no has entrado).
 - Confirmar que apagaste "Allow new users to sign up" en Supabase.
