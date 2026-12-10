@@ -3,9 +3,10 @@
 > Si en otra sesión escribes "continúa", Claude lee este archivo y `docs/PLANO.md` y sigue desde aquí.
 
 ## Fase actual
-**Fase 3: Fotos y marcas sobre fotos** — terminada y publicada el 2026-12-09.
-Probada por el usuario: subió 2 fotos reales (~335 KB c/u tras comprimir) y guardó una marca.
-**Siguiente: Fase 4 (link público de seguimiento para el cliente)** — espera tu "sigue".
+**Fase 4: Link público de seguimiento** — terminada y publicada el 2026-12-10.
+Probada por el usuario: cambió PRB001 a "En diagnóstico" con nota (quedó en la base de datos y en su link)
+y envió el link por WhatsApp.
+**Siguiente: Fase 5 (roles, registro de actividad y despliegue final)** — espera tu "sigue".
 
 Página publicada: https://automatizaci-n-automotriz.vercel.app
 
@@ -50,8 +51,26 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
   Pines numerados, lista con autor y hora, quitar marca (autor o admin), borrar foto, pasar a la foto anterior/siguiente.
 - Las fotos se ven con enlaces temporales de 1 hora (nunca públicos).
 
+### Ajustes al carro 3D (2026-12-10)
+- Sin círculos: se toca directamente la pieza del carro y esa pieza se pinta de naranja.
+- Gira solo 360° despacio; se detiene al tocarlo o con un servicio abierto y vuelve a girar a los 5 s
+  (no gira si el celular tiene "reducir movimiento").
+
+### Fase 4
+- Tabla `vehicle_events` (historial) y función `change_status` con nota (`supabase/migrations/0005_seguimiento_publico.sql`).
+  Solo quien recibió el carro o un admin puede cambiar su estado; nadie escribe el historial directo.
+- Función pública `get_tracking(public_id)`: devuelve placa, estado, servicios, fotos con marcas e historial.
+  **No** devuelve WhatsApp, correo ni datos del asesor. Un link inventado → "página no encontrada" (probado).
+- Ficha: "Cambiar estado" (6 botones + nota), "Enviar por WhatsApp" (mensaje listo), "Copiar link",
+  "Ver como cliente" y tarjeta "Historial".
+- `/public/[publicId]`: saludo con el primer nombre, placa, estado con barra de avance, servicios,
+  fotos con marcas numeradas, línea de tiempo. Google no la indexa.
+- Las fotos del cliente se firman en el servidor con `SUPABASE_SERVICE_ROLE_KEY` (en `.env.local` y en Vercel).
+  Sin esa clave la página sigue funcionando y dice "Foto no disponible por ahora".
+- Botón "Escribir al taller por WhatsApp": aparece solo si se pone `TALLER_WHATSAPP` (falta el número).
+
 ## Falta
-- Fase 4 en adelante (ver `docs/PLANO.md`, sección 8). Los pines se mostrarán al cliente en la página pública (Fase 4).
+- Fase 5 en adelante (ver `docs/PLANO.md`, sección 8).
 - Borrar los carros de prueba cuando haya datos reales.
 - Más adelante: precios y comprobante (como el del video) → con la parte de pagos ("Para después").
 
@@ -69,3 +88,4 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 
 ## Pendiente de tu parte
 - Confirmar que apagaste "Allow new users to sign up" en Supabase.
+- (Opcional) Número de WhatsApp del taller para el botón "Escribir al taller".
