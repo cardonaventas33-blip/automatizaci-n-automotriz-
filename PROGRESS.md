@@ -14,9 +14,11 @@
 - `.env.local` creado con las variables vacías (protegido por `.gitignore`) y `.env.example` de referencia.
 - Repositorio Git local con commit inicial.
 
+- Código en GitHub (privado): `cardonaventas33-blip/automatizaci-n-automotriz-`, rama `main`.
+- Proyecto creado en Vercel (equipo "tres leones") y conectado al repositorio.
+
 ## Falta (Fase 0)
-- Crear repositorio en GitHub y subir el código.
-- Importar el repositorio en Vercel y publicar la página.
+- Primera publicación en producción: https://automatizaci-n-automotriz.vercel.app
 
 ## Decisiones tomadas
 - Nombre de trabajo de la app: "Seguimiento de Taller" (se puede cambiar cuando tengas marca).
@@ -24,5 +26,4 @@
 - En pruebas locales corre en el puerto 3001 (el 3000 lo usa el CRM).
 
 ## Pendiente de tu parte
-- Crear el repositorio vacío en GitHub (instrucciones en el chat).
-- Importarlo en Vercel.
+- Nada por ahora en la Fase 0.
