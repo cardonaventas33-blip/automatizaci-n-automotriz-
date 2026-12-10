@@ -1,0 +1,141 @@
+// Tipos generados desde Supabase (tablas de la Fase 1).
+// Si cambian las tablas, Claude los vuelve a generar.
+
+export type Database = {
+  __InternalSupabase: {
+    PostgrestVersion: "17.1";
+  };
+  public: {
+    Tables: {
+      customers: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          email: string | null;
+          id: string;
+          name: string;
+          whatsapp: string;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          id?: string;
+          name: string;
+          whatsapp: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          email?: string | null;
+          id?: string;
+          name?: string;
+          whatsapp?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customers_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          email: string;
+          id: string;
+          name: string;
+          role: string;
+        };
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          email: string;
+          id: string;
+          name?: string;
+          role?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          email?: string;
+          id?: string;
+          name?: string;
+          role?: string;
+        };
+        Relationships: [];
+      };
+      vehicles: {
+        Row: {
+          body_type: string;
+          brand: string;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string | null;
+          id: string;
+          mileage: number | null;
+          model: string;
+          placa: string;
+          public_id: string;
+          status: string;
+          updated_at: string;
+          year: number | null;
+        };
+        Insert: {
+          body_type?: string;
+          brand?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          id?: string;
+          mileage?: number | null;
+          model?: string;
+          placa: string;
+          public_id?: string;
+          status?: string;
+          updated_at?: string;
+          year?: number | null;
+        };
+        Update: {
+          body_type?: string;
+          brand?: string;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string | null;
+          id?: string;
+          mileage?: number | null;
+          model?: string;
+          placa?: string;
+          public_id?: string;
+          status?: string;
+          updated_at?: string;
+          year?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "vehicles_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "vehicles_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: { [_ in never]: never };
+    Enums: { [_ in never]: never };
+    CompositeTypes: { [_ in never]: never };
+  };
+};

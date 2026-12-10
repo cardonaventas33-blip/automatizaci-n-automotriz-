@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const pasos = [
   {
     titulo: "Recepción rápida",
@@ -29,9 +31,12 @@ export default function Home() {
             Menos llamadas, más confianza.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex min-h-11 items-center rounded-lg bg-amber px-5 font-semibold text-navy">
-              Próximamente: iniciar sesión
-            </span>
+            <Link
+              href="/login"
+              className="inline-flex min-h-11 items-center rounded-lg bg-amber px-5 font-semibold text-navy transition hover:brightness-105 active:scale-[0.98]"
+            >
+              Iniciar sesión
+            </Link>
             <span className="inline-flex items-center gap-2 text-sm text-slate-300">
               <span className="size-2 rounded-full bg-ok" aria-hidden="true" />
               Versión de prueba
