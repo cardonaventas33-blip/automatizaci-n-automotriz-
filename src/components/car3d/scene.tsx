@@ -9,6 +9,7 @@ import {
   Lightformer,
   OrbitControls,
   useGLTF,
+  useTexture,
 } from "@react-three/drei";
 import { COMPONENTS } from "@/lib/services";
 import { useTheme } from "@/lib/theme";
@@ -25,6 +26,43 @@ const ORANGE = new THREE.Color("#f26b1d");
 const PAINT = "#1d3f78"; // azul como el del video
 const MODEL_URL = "/models/car.glb";
 const WORKSHOP_URL = "/images/taller-360.jpg";
+
+// ---------- Taller de fondo con piso ----------
+
+/** Altura (en metros) de la cámara que tomó la foto 360°, y tamaño de la "burbuja" del taller. */
+const PHOTO_HEIGHT = 1.7;
+const DOME_RADIUS = 30;
+
+/**
+ * Pone la foto 360° del taller en una esfera gigante alrededor del carro y aplana su parte de abajo:
+ * así el piso de la foto queda plano y a la altura de las llantas, y el carro se ve apoyado.
+ */
+function WorkshopDome({ brightness }: { brightness: number }) {
+  const texture = useTexture(WORKSHOP_URL);
+  const geometry = useMemo(() => {
+    const g = new THREE.SphereGeometry(DOME_RADIUS, 96, 64);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      if (pos.getY(i) < -PHOTO_HEIGHT) pos.setY(i, -PHOTO_HEIGHT);
+    }
+    g.computeBoundingSphere();
+    return g;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const tint = useMemo(() => new THREE.Color().setScalar(brightness), [brightness]);
+  return (
+    <mesh geometry={geometry} position={[0, PHOTO_HEIGHT, 0]} scale={[-1, 1, 1]}>
+      <meshBasicMaterial
+        map={texture}
+        map-colorSpace={THREE.SRGBColorSpace}
+        color={tint}
+        side={THREE.BackSide}
+        toneMapped={false}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
 
 // ---------- Carro realista (modelo 3D "Car Concept", licencia CC BY 4.0) ----------
 
@@ -261,13 +299,9 @@ export default function Scene({
       >
         {/* Color de respaldo mientras carga la foto del taller */}
         <color attach="background" args={[sky]} />
-        {/* Fondo: foto 360° de un taller real (Poly Haven, CC0) alrededor del carro. */}
+        {/* Fondo: foto 360° de un taller real (Poly Haven, CC0), con su piso a la altura de las llantas. */}
         <Suspense fallback={null}>
-          <Environment
-            files={WORKSHOP_URL}
-            background="only"
-            backgroundIntensity={light ? 1.05 : 0.8}
-          />
+          <WorkshopDome brightness={light ? 1 : 0.78} />
         </Suspense>
 
         <ambientLight intensity={0.35} />
@@ -321,7 +355,7 @@ export default function Scene({
 
         <ContactShadows
           position={[0, 0.001, 0]}
-          opacity={0.7}
+          opacity={0.85}
           scale={8}
           blur={2.4}
           far={2}
