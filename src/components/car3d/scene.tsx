@@ -104,6 +104,79 @@ const LAMP_LOOK: Record<Lamp, { color: string; glow: number; light: number }> = 
   direccionales: { color: "#ff8800", glow: 7, light: 10 },
 };
 type LampLight = { light: THREE.PointLight; lamp: Lamp; glows: THREE.Sprite[] };
+/** Efectos extra que se prenden con una luz (haz de las farolas y luz en el piso). */
+type LampFx = { lamp: Lamp; mat: THREE.MeshBasicMaterial; max: number };
+
+/** Degradado de blanco a transparente: en línea (para el haz) o redondo (para el piso). */
+function gradientTexture(kind: "beam" | "pool") {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const grad =
+    kind === "beam" ? g.createLinearGradient(0, 0, 0, 128) : g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(kind === "beam" ? 0.35 : 0.4, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
+const fxMaterial = (map: THREE.Texture, color: string) =>
+  new THREE.MeshBasicMaterial({
+    map,
+    color,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
+
+/**
+ * Haz de luz de cada farola y una mancha iluminada en el piso, delante del carro.
+ * Se calcula con la posición real de las farolas en el modelo.
+ */
+function buildHeadlightFx(model: THREE.Object3D, heads: THREE.Sprite[]): { objects: THREE.Object3D[]; fx: LampFx[] } {
+  if (heads.length === 0) return { objects: [], fx: [] };
+  model.updateMatrixWorld(true);
+  const points = heads.map((h) => h.getWorldPosition(new THREE.Vector3()));
+  const mid = points.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(points.length);
+  // Hacia dónde mira el carro: del centro hacia las farolas, sobre el piso.
+  const forward = new THREE.Vector3(mid.x, 0, mid.z).normalize();
+  const color = LAMP_LOOK.faros.color;
+  const objects: THREE.Object3D[] = [];
+  const fx: LampFx[] = [];
+
+  // Haces (conos suaves que salen de cada farola).
+  const beamMap = gradientTexture("beam");
+  const LENGTH = 2.6;
+  const beamDir = forward.clone().add(new THREE.Vector3(0, -0.2, 0)).normalize();
+  for (const p of points) {
+    const geo = new THREE.ConeGeometry(0.75, LENGTH, 32, 1, true);
+    geo.translate(0, -LENGTH / 2, 0); // la punta queda en la farola
+    const mat = fxMaterial(beamMap, color);
+    const beam = new THREE.Mesh(geo, mat);
+    beam.position.copy(p);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), beamDir);
+    beam.raycast = () => {};
+    objects.push(beam);
+    fx.push({ lamp: "faros", mat, max: 0.28 });
+  }
+
+  // Luz en el piso delante del carro.
+  const poolMat = fxMaterial(gradientTexture("pool"), color);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.4), poolMat);
+  pool.rotation.x = -Math.PI / 2;
+  pool.rotation.z = Math.atan2(forward.x, forward.z) + Math.PI;
+  pool.position.copy(mid).addScaledVector(forward, 1.7).setY(0.02);
+  pool.raycast = () => {};
+  objects.push(pool);
+  fx.push({ lamp: "faros", mat: poolMat, max: 0.9 });
+
+  return { objects, fx };
+}
 
 /** Textura de un círculo difuminado, para el "brillo" alrededor de cada bombillo. */
 let glowTexture: THREE.Texture | null = null;
@@ -140,7 +213,7 @@ function lampSides(geometry: THREE.BufferGeometry) {
 }
 
 /** Enciende las luces elegidas (las direccionales titilan). Se llama en cada cuadro. */
-function stepLamps(parts: Part[], lights: LampLight[], lamps: Record<Lamp, boolean>, time: number) {
+function stepLamps(parts: Part[], lights: LampLight[], fx: LampFx[], lamps: Record<Lamp, boolean>, time: number) {
   const blinkOn = Math.sin(time * Math.PI * 3) > 0; // ~1,5 veces por segundo
   const isOn = (l: Lamp) => lamps[l] && (l !== "direccionales" || blinkOn);
   for (const p of parts) {
@@ -158,6 +231,7 @@ function stepLamps(parts: Part[], lights: LampLight[], lamps: Record<Lamp, boole
     l.light.intensity = on ? LAMP_LOOK[l.lamp].light : 0;
     for (const g of l.glows) g.material.opacity = on ? 0.9 : 0;
   }
+  for (const f of fx) f.mat.opacity = isOn(f.lamp) ? f.max : 0;
 }
 
 /** Partes que se abren. Cada una gira sobre su bisagra (eje local del modelo) hasta el ángulo indicado. */
@@ -228,7 +302,7 @@ function Car({
   const [hovered, setHovered] = useState<string | null>(null);
 
   // Copia del modelo con materiales propios, para poder pintarlo y resaltar zonas.
-  const { model, parts, lights } = useMemo(() => {
+  const { model, parts, lights, fx } = useMemo(() => {
     const model = scene.clone(true);
     const parts: Part[] = [];
     const cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -295,7 +369,10 @@ function Car({
       });
       lights.push({ light, lamp, glows });
     });
-    return { model, parts, lights };
+    const heads = lights.filter((l) => l.lamp === "faros").flatMap((l) => l.glows);
+    const { objects, fx } = buildHeadlightFx(model, heads);
+    for (const o of objects) model.add(o);
+    return { model, parts, lights, fx };
   }, [scene]);
 
   // Bisagras: guardamos la posición cerrada de cada parte para girarla desde ahí.
@@ -312,7 +389,7 @@ function Car({
   // Abre/cierra suavemente (cerca de medio segundo).
   useFrame((state, delta) => {
     stepHinges(hinges, open, delta);
-    stepLamps(parts, lights, lamps, state.clock.elapsedTime);
+    stepLamps(parts, lights, fx, lamps, state.clock.elapsedTime);
   });
 
   // Encender en naranja las zonas elegidas o con servicios.

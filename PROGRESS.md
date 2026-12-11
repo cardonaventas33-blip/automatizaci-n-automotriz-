@@ -121,3 +121,4 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Siguiente: Fase 6 (pruebas con usuarios reales y guía de uso), cuando el usuario diga "sigue".
 - Piso: la foto 360° va en una esfera con la parte de abajo aplanada, así el piso del taller queda a la altura de las llantas (el carro ya no parece flotar).
 - Luces: botones Farolas / Stop / Direccionales (fila de abajo del 3D) y tocar un bombillo en el carro lo enciende. Brillo + luz real; las direccionales titilan.
+- Farolas: al encenderlas salen dos haces de luz hacia adelante y una mancha iluminada en el piso.
