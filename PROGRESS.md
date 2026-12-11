@@ -115,3 +115,7 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Fondo: foto 360° de un taller real ("Autoshop 01", Poly Haven, CC0) en `public/images/taller-360.jpg`.
 - Botones sobre el 3D: "Abrir puertas", "Abrir capó", "Abrir atrás" (giran sobre sus bisagras con animación suave).
 - Rines: zona nueva en el 3D (tocar el rin) con servicios de reparación, pintura, cambio de rines y válvulas.
+
+## Cierre Fase 5 (10 dic 2026)
+- Verificado en la base de datos: el admin desactivó a un asesor desde /admin/users (active=false, acceso bloqueado, evento "usuario_desactivado" en Actividad). Fase 5 completa.
+- Siguiente: Fase 6 (pruebas con usuarios reales y guía de uso), cuando el usuario diga "sigue".
