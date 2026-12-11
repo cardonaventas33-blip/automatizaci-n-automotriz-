@@ -120,3 +120,4 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Verificado en la base de datos: el admin desactivó a un asesor desde /admin/users (active=false, acceso bloqueado, evento "usuario_desactivado" en Actividad). Fase 5 completa.
 - Siguiente: Fase 6 (pruebas con usuarios reales y guía de uso), cuando el usuario diga "sigue".
 - Piso: la foto 360° va en una esfera con la parte de abajo aplanada, así el piso del taller queda a la altura de las llantas (el carro ya no parece flotar).
+- Luces: botones Farolas / Stop / Direccionales (fila de abajo del 3D) y tocar un bombillo en el carro lo enciende. Brillo + luz real; las direccionales titilan.

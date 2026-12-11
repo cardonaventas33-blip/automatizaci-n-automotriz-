@@ -86,7 +86,79 @@ function zoneOf(path: string[], materialName: string): string | null {
 /** La zona "capo" abre los servicios del motor (y desde ahí, batería). */
 const zoneToComponent = (zone: string) => (zone === "capo" ? "motor" : zone);
 
-type Part = { mat: THREE.MeshStandardMaterial; zone: string; base: THREE.Color; baseIntensity: number };
+type Part = {
+  mat: THREE.MeshStandardMaterial;
+  zone: string;
+  base: THREE.Color;
+  baseIntensity: number;
+  lamp: Lamp | null;
+};
+
+/** Luces del carro que se pueden encender. */
+export type Lamp = "faros" | "stop" | "direccionales";
+const lampOf = (materialName: string): Lamp | null =>
+  materialName === "Headlight" ? "faros" : materialName === "Brakelight" ? "stop" : materialName === "Signallight" ? "direccionales" : null;
+const LAMP_LOOK: Record<Lamp, { color: string; glow: number; light: number }> = {
+  faros: { color: "#fff6e6", glow: 6, light: 14 },
+  stop: { color: "#ff1a0d", glow: 7, light: 10 },
+  direccionales: { color: "#ff8800", glow: 7, light: 10 },
+};
+type LampLight = { light: THREE.PointLight; lamp: Lamp; glows: THREE.Sprite[] };
+
+/** Textura de un círculo difuminado, para el "brillo" alrededor de cada bombillo. */
+let glowTexture: THREE.Texture | null = null;
+function getGlowTexture() {
+  if (glowTexture) return glowTexture;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.25, "rgba(255,255,255,0.7)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  glowTexture = new THREE.CanvasTexture(c);
+  return glowTexture;
+}
+
+/** Centro y tamaño de cada lado (izquierdo y derecho) de una pieza de luces. */
+function lampSides(geometry: THREE.BufferGeometry) {
+  const pos = geometry.attributes.position;
+  const boxes = [new THREE.Box3(), new THREE.Box3()];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    boxes[v.x < 0 ? 0 : 1].expandByPoint(v);
+  }
+  return boxes
+    .filter((b) => !b.isEmpty())
+    .map((b) => {
+      const size = b.getSize(new THREE.Vector3());
+      return { center: b.getCenter(new THREE.Vector3()), size: Math.max(size.x, size.y, size.z) };
+    });
+}
+
+/** Enciende las luces elegidas (las direccionales titilan). Se llama en cada cuadro. */
+function stepLamps(parts: Part[], lights: LampLight[], lamps: Record<Lamp, boolean>, time: number) {
+  const blinkOn = Math.sin(time * Math.PI * 3) > 0; // ~1,5 veces por segundo
+  const isOn = (l: Lamp) => lamps[l] && (l !== "direccionales" || blinkOn);
+  for (const p of parts) {
+    if (!p.lamp || !lamps[p.lamp]) continue;
+    if (isOn(p.lamp)) {
+      p.mat.emissive.set(LAMP_LOOK[p.lamp].color);
+      p.mat.emissiveIntensity = LAMP_LOOK[p.lamp].glow;
+    } else {
+      p.mat.emissive.copy(p.base);
+      p.mat.emissiveIntensity = p.baseIntensity;
+    }
+  }
+  for (const l of lights) {
+    const on = isOn(l.lamp);
+    l.light.intensity = on ? LAMP_LOOK[l.lamp].light : 0;
+    for (const g of l.glows) g.material.opacity = on ? 0.9 : 0;
+  }
+}
 
 /** Partes que se abren. Cada una gira sobre su bisagra (eje local del modelo) hasta el ángulo indicado. */
 export type Openable = "puertas" | "capo" | "atras";
@@ -142,17 +214,21 @@ function Car({
   marked,
   onSelect,
   open,
+  lamps,
+  onLamp,
 }: {
   selected: string | null;
   marked: string[];
   onSelect?: (key: string) => void;
   open: Record<Openable, boolean>;
+  lamps: Record<Lamp, boolean>;
+  onLamp: (lamp: Lamp) => void;
 }) {
   const { scene } = useGLTF(MODEL_URL);
   const [hovered, setHovered] = useState<string | null>(null);
 
   // Copia del modelo con materiales propios, para poder pintarlo y resaltar zonas.
-  const { model, parts } = useMemo(() => {
+  const { model, parts, lights } = useMemo(() => {
     const model = scene.clone(true);
     const parts: Part[] = [];
     const cache = new Map<string, THREE.MeshStandardMaterial>();
@@ -177,7 +253,7 @@ function Car({
           mat = src.clone();
           if (/^Paint 1/.test(src.name)) mat.color.set(PAINT);
           cache.set(id, mat);
-          parts.push({ mat, zone, base: mat.emissive.clone(), baseIntensity: mat.emissiveIntensity });
+          parts.push({ mat, zone, base: mat.emissive.clone(), baseIntensity: mat.emissiveIntensity, lamp: lampOf(src.name) });
         }
         return mat;
       };
@@ -185,8 +261,41 @@ function Car({
       // Zona de cada material de la pieza, para saber qué se tocó.
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       mesh.userData.zones = mats.map((m) => zoneOf(path, m.name));
+      mesh.userData.lamps = mats.map((m) => lampOf(m.name));
     });
-    return { model, parts };
+    // Una luz pequeña en cada grupo de bombillos, para que alumbre el piso y la carrocería al encenderlos.
+    const lights: LampLight[] = [];
+    model.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const lamp = (mesh.userData.lamps as (Lamp | null)[]).find(Boolean);
+      if (!lamp) return;
+      mesh.geometry.computeBoundingBox();
+      const light = new THREE.PointLight(LAMP_LOOK[lamp].color, 0, 4, 2);
+      mesh.geometry.boundingBox!.getCenter(light.position);
+      mesh.add(light);
+      // Un brillo redondo sobre cada lado (izquierdo y derecho), visible solo al encender.
+      const glows = lampSides(mesh.geometry).map(({ center, size }) => {
+        const sprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: getGlowTexture(),
+            color: LAMP_LOOK[lamp].color,
+            blending: THREE.AdditiveBlending,
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+            toneMapped: false,
+          }),
+        );
+        sprite.position.copy(center);
+        sprite.scale.setScalar(Math.min(Math.max(size * 1.1, 0.35), 0.8));
+        sprite.raycast = () => {}; // el brillo no "atrapa" los toques
+        mesh.add(sprite);
+        return sprite;
+      });
+      lights.push({ light, lamp, glows });
+    });
+    return { model, parts, lights };
   }, [scene]);
 
   // Bisagras: guardamos la posición cerrada de cada parte para girarla desde ahí.
@@ -201,10 +310,13 @@ function Car({
   );
 
   // Abre/cierra suavemente (cerca de medio segundo).
-  useFrame((_, delta) => stepHinges(hinges, open, delta));
+  useFrame((state, delta) => {
+    stepHinges(hinges, open, delta);
+    stepLamps(parts, lights, lamps, state.clock.elapsedTime);
+  });
 
   // Encender en naranja las zonas elegidas o con servicios.
-  useEffect(() => highlight(parts, selected, marked, hovered), [parts, selected, marked, hovered]);
+  useEffect(() => highlight(parts, selected, marked, hovered), [parts, selected, marked, hovered, lamps]);
   useEffect(() => {
     document.body.style.cursor = hovered && onSelect ? "pointer" : "";
     return () => {
@@ -228,6 +340,9 @@ function Car({
         e.stopPropagation();
         if (!onSelect || e.delta > 8) return; // si arrastró para girar, no cuenta como toque
         const zone = zoneAt(e);
+        const lamps = (e.object.userData.lamps as (Lamp | null)[] | undefined) ?? [];
+        const lamp = lamps[e.face?.materialIndex ?? 0] ?? lamps.find(Boolean);
+        if (lamp) onLamp(lamp); // al tocar un bombillo, se enciende
         if (zone) onSelect(zoneToComponent(zone));
       }}
       onPointerMove={(e: ThreeEvent<PointerEvent>) => {
@@ -286,6 +401,8 @@ export default function Scene({
   const spinning = !paused && !selected && !reducedMotion;
   const [open, setOpen] = useState<Record<Openable, boolean>>({ puertas: false, capo: false, atras: false });
   const toggleOpen = (k: Openable) => setOpen((o) => ({ ...o, [k]: !o[k] }));
+  const [lamps, setLamps] = useState<Record<Lamp, boolean>>({ faros: false, stop: false, direccionales: false });
+  const toggleLamp = (k: Lamp) => setLamps((l) => ({ ...l, [k]: !l[k] }));
   const light = useTheme() === "light";
   const sky = light ? "#e9eef5" : "#0a0f1a";
 
@@ -349,7 +466,7 @@ export default function Scene({
         </Environment>
 
         <Suspense fallback={null}>
-          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} open={open} />
+          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} open={open} lamps={lamps} onLamp={toggleLamp} />
         </Suspense>
         <CameraRig />
 
@@ -384,6 +501,29 @@ export default function Scene({
         <span className="hidden sm:inline">Modelo 3D: </span>Car Concept · E. Chadwick / DGG · CC BY 4.0
         <span className="hidden sm:inline"> · Taller: Poly Haven</span>
       </a>
+      {/* Encender luces */}
+      <div className="absolute inset-x-0 bottom-14 flex justify-center gap-1.5 px-2" role="group" aria-label="Encender luces del carro">
+        {(
+          [
+            ["faros", "Farolas", "bg-amber-100 text-slate-900"],
+            ["stop", "Stop", "bg-red-600 text-white"],
+            ["direccionales", "Direccionales", "bg-orange-500 text-white"],
+          ] as const
+        ).map(([k, label, onCls]) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => toggleLamp(k)}
+            aria-pressed={lamps[k]}
+            className={`flex min-h-11 items-center gap-1 rounded-full px-3 text-xs font-semibold backdrop-blur-sm transition active:scale-95 ${
+              lamps[k] ? onCls : "bg-black/55 text-white hover:bg-black/70"
+            }`}
+          >
+            <span aria-hidden>💡</span>
+            {label}
+          </button>
+        ))}
+      </div>
       {/* Abrir y cerrar partes del carro */}
       <div className="absolute top-2 left-2 flex flex-col gap-1.5" role="group" aria-label="Abrir partes del carro">
         {(
