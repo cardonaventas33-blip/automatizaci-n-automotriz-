@@ -43,7 +43,7 @@ export default function PublicTrackingPage({ params }: { params: Params }) {
           <ThemeToggle />
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 py-6">
         <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-panel" />}>
           <Tracking params={params} />
         </Suspense>
@@ -100,7 +100,7 @@ async function Tracking({ params }: { params: Params }) {
           <p className="rounded-lg bg-accent px-3 py-1 font-display text-2xl font-semibold tracking-wider text-white">
             {t.placa}
           </p>
-          {car && <p className="font-medium text-slate-200">{car}</p>}
+          {car && <p className="min-w-0 font-medium break-words text-slate-200">{car}</p>}
         </div>
         <div>
           <p className="text-xs tracking-wide text-slate-500 uppercase">Estado actual</p>
@@ -111,15 +111,16 @@ async function Tracking({ params }: { params: Params }) {
 
         <ol className="grid grid-cols-6 gap-1.5" aria-label="Avance del servicio">
           {STATUSES.map((s, i) => (
-            <li key={s.value} className="flex flex-col gap-1.5">
+            <li key={s.value} className="flex min-w-0 flex-col gap-1.5">
               <span
                 className={`h-2 rounded-full ${
                   i < stepIndex ? "bg-ok" : i === stepIndex ? "bg-accent" : "bg-line"
                 }`}
                 aria-hidden
               />
+              {/* En celular los nombres no caben debajo de cada barra: se muestran solo en pantallas anchas. */}
               <span
-                className={`text-[10px] leading-tight sm:text-xs ${i === stepIndex ? "font-semibold text-ink" : "text-slate-500"}`}
+                className={`sr-only sm:not-sr-only sm:text-xs sm:leading-tight sm:break-words ${i === stepIndex ? "font-semibold text-ink" : "text-slate-500"}`}
               >
                 <span className="sr-only">{i < stepIndex ? "Hecho: " : i === stepIndex ? "Ahora: " : "Pendiente: "}</span>
                 {s.label}
@@ -127,6 +128,14 @@ async function Tracking({ params }: { params: Params }) {
             </li>
           ))}
         </ol>
+        {stepIndex >= 0 && (
+          <p className="text-sm text-slate-300 sm:hidden">
+            Paso {stepIndex + 1} de {STATUSES.length}: <strong className="text-ink">{STATUSES[stepIndex].label}</strong>
+            {STATUSES[stepIndex + 1] && (
+              <span className="block text-xs text-slate-500">Sigue: {STATUSES[stepIndex + 1].label}</span>
+            )}
+          </p>
+        )}
         <p className="text-xs text-slate-500">Última actualización: {formatDate(t.updated_at)}</p>
       </section>
 
@@ -140,10 +149,10 @@ async function Tracking({ params }: { params: Params }) {
             {t.services.map((s, i) => (
               <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink">{s.label}</p>
+                  <p className="text-sm font-medium break-words text-ink">{s.label}</p>
                   <p className="text-xs text-slate-400">{COMPONENTS.find((c) => c.key === s.component)?.title ?? ""}</p>
                 </div>
-                <span className={`text-xs font-medium ${s.done ? "text-ok" : "text-slate-400"}`}>
+                <span className={`shrink-0 text-xs font-medium ${s.done ? "text-ok" : "text-slate-400"}`}>
                   {s.done ? "✓ Listo" : "En proceso"}
                 </span>
               </li>
@@ -191,7 +200,7 @@ async function Tracking({ params }: { params: Params }) {
                   {p.pins.length > 0 && (
                     <ol className="flex flex-col gap-1.5">
                       {p.pins.map((pin, k) => (
-                        <li key={k} className="flex items-start gap-2 text-sm text-slate-200">
+                        <li key={k} className="flex min-w-0 items-start gap-2 text-sm break-words text-slate-200 [overflow-wrap:anywhere]">
                           <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-bold text-white">
                             {k + 1}
                           </span>
@@ -219,7 +228,7 @@ async function Tracking({ params }: { params: Params }) {
                 aria-hidden
               />
               <p className="text-sm font-medium text-ink">{e.title}</p>
-              {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
+              {e.note && <p className="text-sm break-words text-slate-300 [overflow-wrap:anywhere]">{e.note}</p>}
               <p className="text-xs text-slate-500">{formatDate(e.at)}</p>
             </li>
           ))}

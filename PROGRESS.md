@@ -122,3 +122,5 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Piso: la foto 360° va en una esfera con la parte de abajo aplanada, así el piso del taller queda a la altura de las llantas (el carro ya no parece flotar).
 - Luces: botones Farolas / Stop / Direccionales (fila de abajo del 3D) y tocar un bombillo en el carro lo enciende. Brillo + luz real; las direccionales titilan.
 - Farolas: al encenderlas salen dos haces de luz hacia adelante y una mancha iluminada en el piso.
+- iPhone: si el 3D no puede abrir (pocas memoria / muchas pestañas), ya no se cae la página: aparece un plan B con botones por zona y "Reintentar 3D". Foto del taller bajada a 2048 px.
+- Vista pública en celular: barra de avance sin textos encimados ("Paso X de 6" debajo) y textos largos que ya no se salen.

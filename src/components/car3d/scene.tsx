@@ -487,9 +487,9 @@ export default function Scene({
     <div className="relative h-full w-full">
       <Canvas
         shadows
-        dpr={[1, 1.75]}
+        dpr={[1, 1.5]}
         camera={{ position: [6.6, 2.7, 6.2], fov: 34 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: "default" }}
       >
         {/* Color de respaldo mientras carga la foto del taller */}
         <color attach="background" args={[sky]} />
