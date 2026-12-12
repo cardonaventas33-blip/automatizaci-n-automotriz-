@@ -136,3 +136,7 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Combos editables solo por el admin (nombre, qué incluye, precio, ocultar). Iniciales: Lavada sencilla $25.000, Combo 1 $50.000, Combo 2 $70.000 (contenido por definir).
 - El precio se toma de la base de datos (no del navegador) y queda copiado en cada lavado. Migración 0008. Actividad registra lavados y cambios de combos.
 - Pendiente del usuario: completar qué incluye el Combo 2 y si hay más combos (lo puede hacer él mismo como admin).
+
+## 3D liviano en celular
+- En celulares/tablets el 3D va en modo liviano: sin sombras reales, sin luz por bombillo, resolucion normal (dpr 1), reflejos y sombra suave calculados una sola vez.
+- Si el celular se queda sin memoria, aparece el plan B con botones y "Detalle:" del motivo (para diagnosticar con una captura). Requiere WebGL 2 (iOS 15+).

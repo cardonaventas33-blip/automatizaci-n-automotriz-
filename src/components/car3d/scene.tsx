@@ -20,7 +20,15 @@ export type SceneProps = {
   marked: string[];
   onSelect?: (key: string) => void;
   interactive?: boolean;
+  /** Avisa si el celular "suelta" el 3D (por falta de memoria). */
+  onFail?: (reason: string) => void;
 };
+
+/** Celulares y tablets: versión liviana del 3D (sin sombras reales ni luces por bombillo). */
+function isLiteDevice() {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+}
 
 const ORANGE = new THREE.Color("#f26b1d");
 const PAINT = "#1d3f78"; // azul como el del video
@@ -103,7 +111,7 @@ const LAMP_LOOK: Record<Lamp, { color: string; glow: number; light: number }> = 
   stop: { color: "#ff1a0d", glow: 7, light: 10 },
   direccionales: { color: "#ff8800", glow: 7, light: 10 },
 };
-type LampLight = { light: THREE.PointLight; lamp: Lamp; glows: THREE.Sprite[] };
+type LampLight = { light: THREE.PointLight | null; lamp: Lamp; glows: THREE.Sprite[] };
 /** Efectos extra que se prenden con una luz (haz de las farolas y luz en el piso). */
 type LampFx = { lamp: Lamp; mat: THREE.MeshBasicMaterial; max: number };
 
@@ -228,7 +236,7 @@ function stepLamps(parts: Part[], lights: LampLight[], fx: LampFx[], lamps: Reco
   }
   for (const l of lights) {
     const on = isOn(l.lamp);
-    l.light.intensity = on ? LAMP_LOOK[l.lamp].light : 0;
+    if (l.light) l.light.intensity = on ? LAMP_LOOK[l.lamp].light : 0;
     for (const g of l.glows) g.material.opacity = on ? 0.9 : 0;
   }
   for (const f of fx) f.mat.opacity = isOn(f.lamp) ? f.max : 0;
@@ -290,7 +298,9 @@ function Car({
   open,
   lamps,
   onLamp,
+  lite,
 }: {
+  lite: boolean;
   selected: string | null;
   marked: string[];
   onSelect?: (key: string) => void;
@@ -309,8 +319,8 @@ function Car({
     model.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = !lite;
+      mesh.receiveShadow = !lite;
       const path: string[] = [];
       for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (o.name) path.unshift(o.name);
       const swap = (m: THREE.Material) => {
@@ -345,9 +355,13 @@ function Car({
       const lamp = (mesh.userData.lamps as (Lamp | null)[]).find(Boolean);
       if (!lamp) return;
       mesh.geometry.computeBoundingBox();
-      const light = new THREE.PointLight(LAMP_LOOK[lamp].color, 0, 4, 2);
-      mesh.geometry.boundingBox!.getCenter(light.position);
-      mesh.add(light);
+      // En celular no ponemos luz real por bombillo (es pesado): el brillo y el color bastan.
+      let light: THREE.PointLight | null = null;
+      if (!lite) {
+        light = new THREE.PointLight(LAMP_LOOK[lamp].color, 0, 4, 2);
+        mesh.geometry.boundingBox!.getCenter(light.position);
+        mesh.add(light);
+      }
       // Un brillo redondo sobre cada lado (izquierdo y derecho), visible solo al encender.
       const glows = lampSides(mesh.geometry).map(({ center, size }) => {
         const sprite = new THREE.Sprite(
@@ -373,7 +387,7 @@ function Car({
     const { objects, fx } = buildHeadlightFx(model, heads);
     for (const o of objects) model.add(o);
     return { model, parts, lights, fx };
-  }, [scene]);
+  }, [scene, lite]);
 
   // Bisagras: guardamos la posición cerrada de cada parte para girarla desde ahí.
   const hinges = useMemo<Hinge[]>(
@@ -452,7 +466,9 @@ export default function Scene({
   marked,
   onSelect,
   interactive = true,
+  onFail,
 }: SceneProps) {
+  const [lite] = useState(isLiteDevice);
   // Giro 360° automático: se detiene al tocar/arrastrar o al elegir una zona, y vuelve tras unos segundos quieto.
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -486,10 +502,17 @@ export default function Scene({
   return (
     <div className="relative h-full w-full">
       <Canvas
-        shadows
-        dpr={[1, 1.5]}
+        shadows={!lite}
+        dpr={lite ? 1 : [1, 1.5]}
         camera={{ position: [6.6, 2.7, 6.2], fov: 34 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: "default" }}
+        gl={{ antialias: !lite, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: "default" }}
+        onCreated={({ gl }) => {
+          // Si el celular se queda sin memoria, suelta el 3D: mostramos el plan B en vez de una pantalla negra.
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            onFail?.("El celular se quedó sin memoria para el 3D");
+          });
+        }}
       >
         {/* Color de respaldo mientras carga la foto del taller */}
         <color attach="background" args={[sky]} />
@@ -502,7 +525,7 @@ export default function Scene({
         <directionalLight
           position={[4, 7, 5]}
           intensity={1.6}
-          castShadow
+          castShadow={!lite}
           shadow-mapSize={[1024, 1024]}
         />
         <directionalLight
@@ -514,7 +537,7 @@ export default function Scene({
         <directionalLight position={[-3, 6, -7]} intensity={1.3} />
 
         {/* Reflejos de estudio hechos en código (no se descarga nada) */}
-        <Environment resolution={256}>
+        <Environment resolution={lite ? 64 : 256} frames={1}>
           <Lightformer
             intensity={2}
             position={[0, 5, 0]}
@@ -543,17 +566,12 @@ export default function Scene({
         </Environment>
 
         <Suspense fallback={null}>
-          <Car selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} open={open} lamps={lamps} onLamp={toggleLamp} />
+          <Car lite={lite} selected={selected} marked={marked} onSelect={interactive ? onSelect : undefined} open={open} lamps={lamps} onLamp={toggleLamp} />
+          {/* Sombra suave bajo el carro (en celular se dibuja una sola vez, cuando ya cargó el carro) */}
+          <ContactShadows position={[0, 0.001, 0]} opacity={0.85} scale={8} blur={2.4} far={2} frames={lite ? 1 : Infinity} resolution={lite ? 256 : 512} />
         </Suspense>
         <CameraRig />
 
-        <ContactShadows
-          position={[0, 0.001, 0]}
-          opacity={0.85}
-          scale={8}
-          blur={2.4}
-          far={2}
-        />
         <OrbitControls
           makeDefault
           enablePan={false}

@@ -21,7 +21,8 @@ function canUseWebGL() {
   if (webglOk !== null) return webglOk;
   try {
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    // El motor 3D que usamos necesita WebGL 2 (iPhone con iOS 15 o más nuevo).
+    const gl = canvas.getContext("webgl2");
     webglOk = !!gl;
     // Liberamos esta prueba enseguida: los celulares permiten pocas a la vez.
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
@@ -33,23 +34,26 @@ function canUseWebGL() {
 const noop = () => () => {};
 
 /** Si el 3D falla, atrapa el error para que el resto de la página siga funcionando. */
-class Guard extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
+class Guard extends Component<
+  { fallback: (reason: string) => ReactNode; children: ReactNode },
+  { reason: string | null }
+> {
+  state = { reason: null as string | null };
+  static getDerivedStateFromError(error: unknown) {
+    return { reason: (error instanceof Error ? error.message : String(error)).slice(0, 140) || "Error desconocido" };
   }
   componentDidCatch(error: unknown) {
     console.warn("La vista 3D no se pudo mostrar:", error);
   }
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.reason ? this.props.fallback(this.state.reason) : this.props.children;
   }
 }
 
 /** Plan B sin 3D: botones con las zonas del carro, para seguir añadiendo servicios. */
-function NoThreeD({ selected, onSelect, onRetry }: SceneProps & { onRetry: () => void }) {
+function NoThreeD({ selected, onSelect, onRetry, reason }: SceneProps & { onRetry: () => void; reason: string }) {
   return (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#0a0f1a] p-4 text-center">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#0a0f1a] px-4 pt-4 pb-16 text-center">
       <p className="text-sm font-semibold text-white">Este celular no pudo mostrar el carro en 3D.</p>
       <p className="max-w-xs text-xs text-slate-400">
         Elige la zona aquí abajo. Para ver el 3D, cierra otras pestañas y toca Reintentar.
@@ -78,27 +82,33 @@ function NoThreeD({ selected, onSelect, onRetry }: SceneProps & { onRetry: () =>
       >
         Reintentar 3D
       </button>
+      {/* Detalle técnico pequeño: si nos mandas una captura, sabemos qué pasó. */}
+      <p className="max-w-xs text-[10px] break-words text-slate-500">Detalle: {reason}</p>
     </div>
   );
 }
 
 export function CarViewer(props: SceneProps) {
   const [attempt, setAttempt] = useState(0);
+  const [lost, setLost] = useState<string | null>(null);
   // En el servidor no hay navegador: asumimos que sí hay 3D y lo confirmamos en el celular.
   const supported = useSyncExternalStore(noop, canUseWebGL, () => true);
   const retry = () => {
     webglOk = null;
+    setLost(null);
     setAttempt((n) => n + 1);
   };
-  const fallback = <NoThreeD {...props} onRetry={retry} />;
+  const fallback = (reason: string) => <NoThreeD {...props} onRetry={retry} reason={reason} />;
   return (
     <div className="absolute inset-0 touch-none select-none">
-      {supported ? (
-        <Guard key={attempt} fallback={fallback}>
-          <Scene {...props} />
-        </Guard>
+      {!supported ? (
+        fallback("Este navegador no tiene WebGL 2 (o hay demasiadas pestañas abiertas)")
+      ) : lost ? (
+        fallback(lost)
       ) : (
-        fallback
+        <Guard key={attempt} fallback={fallback}>
+          <Scene {...props} onFail={setLost} />
+        </Guard>
       )}
     </div>
   );
