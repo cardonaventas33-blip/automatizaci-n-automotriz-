@@ -141,3 +141,6 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - En celulares/tablets el 3D va en modo liviano: sin sombras reales, sin luz por bombillo, resolucion normal (dpr 1), reflejos y sombra suave calculados una sola vez.
 - Si el celular se queda sin memoria, aparece el plan B con botones y "Detalle:" del motivo (para diagnosticar con una captura). Requiere WebGL 2 (iOS 15+).
 - Quitada la revision previa de WebGL: en el iPhone del usuario fallaba aunque el 3D si funciona. Ahora se intenta directo y el plan B solo sale si falla de verdad (con el error real en "Detalle").
+
+## Foto en el Panel de control
+- Cada tarjeta del panel muestra la primera foto del carro junto a la placa (enlace privado temporal de 1 hora). Si no tiene foto, sale un dibujo de carro con "Sin foto".
