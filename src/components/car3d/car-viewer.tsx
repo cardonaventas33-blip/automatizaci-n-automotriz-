@@ -1,6 +1,6 @@
 "use client";
 
-import { Component, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Component, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { COMPONENTS } from "@/lib/services";
 import type { SceneProps } from "./scene";
@@ -14,24 +14,6 @@ const Scene = dynamic(() => import("./scene"), {
     </div>
   ),
 });
-
-/** Revisa (una sola vez) si este navegador puede dibujar en 3D. */
-let webglOk: boolean | null = null;
-function canUseWebGL() {
-  if (webglOk !== null) return webglOk;
-  try {
-    const canvas = document.createElement("canvas");
-    // El motor 3D que usamos necesita WebGL 2 (iPhone con iOS 15 o más nuevo).
-    const gl = canvas.getContext("webgl2");
-    webglOk = !!gl;
-    // Liberamos esta prueba enseguida: los celulares permiten pocas a la vez.
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch {
-    webglOk = false;
-  }
-  return webglOk;
-}
-const noop = () => () => {};
 
 /** Si el 3D falla, atrapa el error para que el resto de la página siga funcionando. */
 class Guard extends Component<
@@ -91,19 +73,16 @@ function NoThreeD({ selected, onSelect, onRetry, reason }: SceneProps & { onRetr
 export function CarViewer(props: SceneProps) {
   const [attempt, setAttempt] = useState(0);
   const [lost, setLost] = useState<string | null>(null);
-  // En el servidor no hay navegador: asumimos que sí hay 3D y lo confirmamos en el celular.
-  const supported = useSyncExternalStore(noop, canUseWebGL, () => true);
+  // No revisamos antes si el celular "puede": algunos iPhone fallan esa prueba aunque sí pueden.
+  // Intentamos de una vez; si de verdad falla, Guard muestra el plan B con el motivo real.
   const retry = () => {
-    webglOk = null;
     setLost(null);
     setAttempt((n) => n + 1);
   };
   const fallback = (reason: string) => <NoThreeD {...props} onRetry={retry} reason={reason} />;
   return (
     <div className="absolute inset-0 touch-none select-none">
-      {!supported ? (
-        fallback("Este navegador no tiene WebGL 2 (o hay demasiadas pestañas abiertas)")
-      ) : lost ? (
+      {lost ? (
         fallback(lost)
       ) : (
         <Guard key={attempt} fallback={fallback}>
