@@ -153,5 +153,23 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Probado en la base de datos (con prueba que se deshace): PRB001 entregado → recibido de nuevo → fecha de hoy.
 - Efecto de la migración: la "Última actualización" de los 5 carros quedó en 12 dic 2026, 11:06 a. m.
 
+## Fase 6: preparación para uso real (12 dic 2026, rama `feat/fase-6`, sin publicar)
+- Revisión: avisos de seguridad de Supabase son esperados (funciones del link público). Fotos ya optimizadas
+  (promedio 277 KB, carga diferida): no se cambió nada ahí.
+- `/cuenta` (Mi cuenta): ver nombre/correo/rol y **cambiar la propia contraseña** (pide la actual; mínimo 8).
+  Se entra tocando las iniciales arriba a la derecha (ahora también en celular).
+- `/guia` (Guía de uso, en el menú): pasos para recibir, fotos y marcas, avisar al cliente, lavado y cuenta.
+- Ambas protegidas en `src/proxy.ts`. Compila (`npm run build`). Revisadas con sesión de admin en computador y celular;
+  los avisos "contraseñas no iguales" y "contraseña actual no es correcta" funcionan (sin cambiar la real).
+- Aviso de modo prueba "Date.now() while prerendering" sale en todas las páginas privadas desde antes (no rompe nada).
+
+### Pruebas que hace el usuario (Fase 6)
+1. Crear 2 cuentas de asesor en /admin/users con contraseña temporal.
+2. Cada asesor entra desde SU celular, cambia la contraseña en Mi cuenta y lee la Guía.
+3. Cada uno recibe un carro de prueba completo: placa → 3D → orden → 3 fotos con marca → enviar link por WhatsApp → cambiar estado.
+4. Desde otro celular, abrir el link como cliente y aprobar/rechazar servicios.
+5. Registrar un lavado y avisar por WhatsApp.
+6. Anotar todo lo que confunda o falle (con captura) y pasárselo a Claude.
+
 ## Foto en el Panel de control
 - Cada tarjeta del panel muestra la primera foto del carro junto a la placa (enlace privado temporal de 1 hora). Si no tiene foto, sale un dibujo de carro con "Sin foto".

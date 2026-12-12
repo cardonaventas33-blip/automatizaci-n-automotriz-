@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Rutas que exigen haber iniciado sesión
-const PRIVATE_PREFIXES = ["/dashboard", "/vehicle", "/admin", "/activity", "/lavado"];
+const PRIVATE_PREFIXES = ["/dashboard", "/vehicle", "/admin", "/activity", "/lavado", "/cuenta", "/guia"];
 
 /**
  * Se ejecuta antes de cada página: renueva la sesión de Supabase

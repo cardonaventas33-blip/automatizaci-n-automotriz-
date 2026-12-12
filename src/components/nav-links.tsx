@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/dashboard", label: "Panel de control", short: "Panel" },
   { href: "/vehicle/new", label: "Recepción y diagnóstico 3D", short: "Recepción" },
   { href: "/lavado", label: "Lavado", short: "Lavado" },
+  { href: "/guia", label: "Guía", short: "Guía" },
 ];
 
 const ADMIN_LINKS = [

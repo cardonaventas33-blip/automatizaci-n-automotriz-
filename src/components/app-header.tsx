@@ -24,17 +24,22 @@ export async function AppHeader() {
           <NavLinks isAdmin={user.role === "admin"} />
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <div className="hidden items-center gap-3 rounded-xl border border-line bg-panel px-3 py-1.5 sm:flex">
+          <Link
+            href="/cuenta"
+            aria-label="Mi cuenta"
+            title="Mi cuenta"
+            className="flex min-h-11 items-center gap-3 rounded-xl border border-line bg-panel px-1.5 py-1.5 transition hover:border-slate-500 sm:px-3"
+          >
             <span className="flex size-8 items-center justify-center rounded-full bg-accent/20 text-xs font-semibold text-accent">
               {initials || "U"}
             </span>
-            <span className="leading-tight">
+            <span className="hidden leading-tight sm:block">
               <span className="block text-sm font-medium text-ink">{user.name}</span>
               <span className="block text-xs text-slate-400">
                 {user.role === "admin" ? "Administrador" : "Asesor"} · <span className="text-ok">Conectado</span>
               </span>
             </span>
-          </div>
+          </Link>
           <ThemeToggle />
           <form action={signOut}>
             <button
