@@ -235,12 +235,14 @@ export type Database = {
       };
       service_items: {
         Row: {
+          approval: "pendiente" | "aprobado" | "rechazado";
           component: string;
           created_at: string;
           created_by: string | null;
           done: boolean;
           id: string;
           note: string;
+          responded_at: string | null;
           service: string;
           service_label: string;
           vehicle_id: string;
@@ -376,6 +378,10 @@ export type Database = {
       get_tracking: {
         Args: { p_public_id: string };
         Returns: unknown;
+      };
+      respond_services: {
+        Args: { p_public_id: string; p_responses: { id: string; approval: "aprobado" | "rechazado" }[] };
+        Returns: { aprobados: number; rechazados: number; pendientes: number; cambiados: number };
       };
     };
     Enums: { [_ in never]: never };

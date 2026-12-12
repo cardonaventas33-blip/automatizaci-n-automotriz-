@@ -124,3 +124,9 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Farolas: al encenderlas salen dos haces de luz hacia adelante y una mancha iluminada en el piso.
 - iPhone: si el 3D no puede abrir (pocas memoria / muchas pestañas), ya no se cae la página: aparece un plan B con botones por zona y "Reintentar 3D". Foto del taller bajada a 2048 px.
 - Vista pública en celular: barra de avance sin textos encimados ("Paso X de 6" debajo) y textos largos que ya no se salen.
+
+## Aprobación del cliente (punto 2)
+- En su link, el cliente toca ✓ Aprobar o ✗ en cada servicio (o "Aprobar todos"). Solo mientras el carro está en Recibido / En diagnóstico / Listo para aprobación.
+- Se guarda con la función segura respond_services (solo cambia servicios de ESE carro). Migración 0007.
+- El asesor ve en la ficha: Aprobado / Rechazado / Sin respuesta, y una nota "El cliente respondió..." en el historial y en Actividad.
+- Pendiente: precios y total (punto 4), lavado (punto 5, falta lista de combos), WhatsApp automático (punto 3).

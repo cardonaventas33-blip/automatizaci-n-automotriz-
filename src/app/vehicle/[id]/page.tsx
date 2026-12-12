@@ -58,7 +58,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       .maybeSingle(),
     supabase
       .from("service_items")
-      .select("id, component, service_label, note, done, created_at")
+      .select("id, component, service_label, note, done, approval, responded_at, created_at")
       .eq("vehicle_id", id)
       .order("created_at"),
     supabase
@@ -148,7 +148,13 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
           <section className={card}>
             <div className={cardHeader}>
               <h2 className={cardTitle}>Servicios de la orden</h2>
-              <p className={cardSubtitle}>{services.length} en total</p>
+              <p className={cardSubtitle}>
+                {services.length} en total
+                {services.length > 0 &&
+                  ` · Cliente: ${services.filter((x) => x.approval === "aprobado").length} aprobados, ${
+                    services.filter((x) => x.approval === "rechazado").length
+                  } rechazados, ${services.filter((x) => x.approval === "pendiente").length} sin responder`}
+              </p>
             </div>
             {services.length === 0 ? (
               <p className="p-5 text-sm text-slate-400">Esta orden todavía no tiene servicios marcados.</p>
@@ -163,9 +169,27 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
                         {COMPONENTS.find((c) => c.key === it.component)?.title ?? it.component}
                       </p>
                     </div>
-                    <span className={`text-xs ${it.done ? "text-ok" : "text-slate-500"}`}>
-                      {it.done ? "✓ Hecho" : "Pendiente"}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
+                          it.approval === "aprobado"
+                            ? "bg-ok/10 text-ok ring-ok/40"
+                            : it.approval === "rechazado"
+                              ? "bg-red-500/10 text-red-400 ring-red-400/40"
+                              : "text-slate-400 ring-line"
+                        }`}
+                        title={it.responded_at ? `Respondió: ${formatDate(it.responded_at)}` : undefined}
+                      >
+                        {it.approval === "aprobado"
+                          ? "✓ Aprobado"
+                          : it.approval === "rechazado"
+                            ? "✗ Rechazado"
+                            : "Sin respuesta"}
+                      </span>
+                      <span className={`text-xs ${it.done ? "text-ok" : "text-slate-500"}`}>
+                        {it.done ? "✓ Hecho" : "Pendiente"}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ol>
@@ -218,7 +242,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
                   <p className="text-sm font-medium text-ink">{statusInfo(e.status).label}</p>
                   {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
                   <p className="text-xs text-slate-500">
-                    {e.actor?.name || e.actor?.email || "—"} · {formatDate(e.created_at)}
+                    {e.actor?.name || e.actor?.email || "Cliente"} · {formatDate(e.created_at)}
                   </p>
                 </li>
               ))}

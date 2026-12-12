@@ -22,6 +22,7 @@ const ACTIONS: Record<string, { label: string; icon: string }> = {
   usuario_creado: { label: "Se creó una cuenta", icon: "🆕" },
   usuario_activado: { label: "Activó una cuenta", icon: "✅" },
   usuario_desactivado: { label: "Desactivó una cuenta", icon: "⛔" },
+  cliente_respondio: { label: "El cliente respondió los servicios", icon: "🙋" },
   rol_cambiado: { label: "Cambió un rol", icon: "🛡️" },
   nombre_cambiado: { label: "Cambió un nombre", icon: "✏️" },
 };
@@ -98,7 +99,7 @@ async function ActivityList({ searchParams }: { searchParams: SearchParams }) {
           <ol className="divide-y divide-line">
             {logs.map((l) => {
               const a = ACTIONS[l.action] ?? { label: l.action, icon: "•" };
-              const who = l.actor?.name || l.actor?.email || "Sistema";
+              const who = l.actor?.name || l.actor?.email || (l.action === "cliente_respondio" ? "Cliente (link)" : "Sistema");
               const content = (
                 <>
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-panel-2 text-lg" aria-hidden>

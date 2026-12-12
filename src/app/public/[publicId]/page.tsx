@@ -9,6 +9,7 @@ import type { Database } from "@/lib/database.types";
 import { COMPONENTS } from "@/lib/services";
 import { STATUSES, statusInfo } from "@/lib/status";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ServicesApproval } from "./services-approval";
 import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
 
 export const metadata: Metadata = {
@@ -26,10 +27,17 @@ type Tracking = {
   model: string;
   year: number | null;
   status: string;
+  can_respond: boolean;
   received_at: string;
   updated_at: string;
   customer_first_name: string;
-  services: { component: string; label: string; done: boolean }[];
+  services: {
+    id: string;
+    component: string;
+    label: string;
+    done: boolean;
+    approval: "pendiente" | "aprobado" | "rechazado";
+  }[];
   events: { status: string; note: string; at: string }[];
   photos: { id: string; path: string; at: string; pins: { x: number; y: number; text: string }[] }[];
 };
@@ -143,21 +151,21 @@ async function Tracking({ params }: { params: Params }) {
         <section className={card}>
           <div className={cardHeader}>
             <h2 className={cardTitle}>Servicios</h2>
-            <p className={cardSubtitle}>Lo que estamos revisando en tu vehículo</p>
+            <p className={cardSubtitle}>
+              {t.can_respond ? "Revisa y aprueba lo que quieres que hagamos" : "Lo que estamos haciendo en tu vehículo"}
+            </p>
           </div>
-          <ul className="flex flex-col gap-2 p-5">
-            {t.services.map((s, i) => (
-              <li key={i} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium break-words text-ink">{s.label}</p>
-                  <p className="text-xs text-slate-400">{COMPONENTS.find((c) => c.key === s.component)?.title ?? ""}</p>
-                </div>
-                <span className={`shrink-0 text-xs font-medium ${s.done ? "text-ok" : "text-slate-400"}`}>
-                  {s.done ? "✓ Listo" : "En proceso"}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <ServicesApproval
+            publicId={publicId}
+            canRespond={t.can_respond}
+            services={t.services.map((s) => ({
+              id: s.id,
+              label: s.label,
+              done: s.done,
+              approval: s.approval,
+              zone: COMPONENTS.find((c) => c.key === s.component)?.title ?? "",
+            }))}
+          />
         </section>
       )}
 
