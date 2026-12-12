@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatFechaHora } from "@/lib/dates";
 import { statusInfo } from "@/lib/status";
 import { card } from "@/lib/ui";
 
@@ -80,12 +81,7 @@ export function VehicleCard({
       </div>
       <div className="mt-auto flex items-center justify-between text-xs text-slate-500">
         <span>
-          Ingresó el{" "}
-          {new Date(createdAt).toLocaleDateString("es-CO", {
-            day: "numeric",
-            month: "short",
-            timeZone: "America/Bogota",
-          })}
+          Ingresó: {formatFechaHora(createdAt)}
         </span>
         <span className={services ? "text-accent" : ""}>
           {services} {services === 1 ? "servicio" : "servicios"}

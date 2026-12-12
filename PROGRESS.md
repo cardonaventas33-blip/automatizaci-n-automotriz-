@@ -142,5 +142,16 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Si el celular se queda sin memoria, aparece el plan B con botones y "Detalle:" del motivo (para diagnosticar con una captura). Requiere WebGL 2 (iOS 15+).
 - Quitada la revision previa de WebGL: en el iPhone del usuario fallaba aunque el 3D si funciona. Ahora se intenta directo y el plan B solo sale si falla de verdad (con el error real en "Detalle").
 
+## Fecha y hora de recepción (12 dic 2026, rama `feat/fecha-hora-recepcion`)
+- Ficha del carro: "🕒 Recibido: 12 dic 2026 · 10:52 a. m." bajo la placa, y en el aviso "¡Orden generada!".
+- Panel: cada tarjeta dice "Ingresó: fecha · hora". Link del cliente: "Recibido en el taller: fecha · hora".
+- Formato común en `src/lib/dates.ts` (siempre hora de Colombia).
+- Columna nueva `vehicles.received_at` = recepción ACTUAL (`created_at` sigue siendo la primera llegada).
+  "Recibirlo de nuevo" la pone en la hora actual. Migración 0009 (ya aplicada en Supabase el 12 dic).
+  `get_tracking` devuelve `last_received_at`; la línea de tiempo del cliente no cambia.
+- El Panel ordena por la recepción actual y "Nuevos hoy" cuenta también los carros recibidos de nuevo hoy.
+- Probado en la base de datos (con prueba que se deshace): PRB001 entregado → recibido de nuevo → fecha de hoy.
+- Efecto de la migración: la "Última actualización" de los 5 carros quedó en 12 dic 2026, 11:06 a. m.
+
 ## Foto en el Panel de control
 - Cada tarjeta del panel muestra la primera foto del carro junto a la placa (enlace privado temporal de 1 hora). Si no tiene foto, sale un dibujo de carro con "Sin foto".

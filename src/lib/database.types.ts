@@ -324,6 +324,7 @@ export type Database = {
           model: string;
           placa: string;
           public_id: string;
+          received_at: string;
           status: string;
           updated_at: string;
           year: number | null;
@@ -339,6 +340,7 @@ export type Database = {
           model?: string;
           placa: string;
           public_id?: string;
+          received_at?: string;
           status?: string;
           updated_at?: string;
           year?: number | null;
@@ -354,6 +356,7 @@ export type Database = {
           model?: string;
           placa?: string;
           public_id?: string;
+          received_at?: string;
           status?: string;
           updated_at?: string;
           year?: number | null;

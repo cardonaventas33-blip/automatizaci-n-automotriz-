@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Database } from "@/lib/database.types";
+import { formatFechaHora } from "@/lib/dates";
 import { COMPONENTS } from "@/lib/services";
 import { STATUSES, statusInfo } from "@/lib/status";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -29,6 +30,7 @@ type Tracking = {
   status: string;
   can_respond: boolean;
   received_at: string;
+  last_received_at: string;
   updated_at: string;
   customer_first_name: string;
   services: {
@@ -144,6 +146,9 @@ async function Tracking({ params }: { params: Params }) {
             )}
           </p>
         )}
+        <p className="text-sm text-slate-400">
+          Recibido en el taller: <span className="text-ink">{formatFechaHora(t.last_received_at)}</span>
+        </p>
         <p className="text-xs text-slate-500">Última actualización: {formatDate(t.updated_at)}</p>
       </section>
 

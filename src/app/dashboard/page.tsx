@@ -64,9 +64,9 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
   let query = supabase
     .from("vehicles")
     .select(
-      "id, placa, brand, model, year, status, created_at, customer:customers(name), service_items(count), photos(storage_path, created_at)",
+      "id, placa, brand, model, year, status, received_at, customer:customers(name), service_items(count), photos(storage_path, created_at)",
     )
-    .order("created_at", { ascending: false })
+    .order("received_at", { ascending: false })
     .limit(100)
     // Solo la primera foto de cada carro (la de recepción), para la miniatura.
     .order("created_at", { referencedTable: "photos", ascending: true })
@@ -86,7 +86,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
       supabase
         .from("vehicles")
         .select("id", { count: "exact", head: true })
-        .gte("created_at", startOfTodayBogota().toISOString()),
+        .gte("received_at", startOfTodayBogota().toISOString()),
       supabase
         .from("vehicles")
         .select("id", { count: "exact", head: true })
@@ -204,7 +204,7 @@ async function VehicleBoard({ searchParams }: { searchParams: SearchParams }) {
                     .join(" ")}
                   customerName={v.customer?.name ?? null}
                   status={v.status}
-                  createdAt={v.created_at}
+                  createdAt={v.received_at}
                   services={count}
                   thumb={thumb ?? null}
                 />

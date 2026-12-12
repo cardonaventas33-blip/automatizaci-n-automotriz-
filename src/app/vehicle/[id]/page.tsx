@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 import { requireStaff } from "@/lib/auth";
+import { formatFecha, formatFechaHora, formatHora } from "@/lib/dates";
 import { COMPONENTS } from "@/lib/services";
 import { createClient } from "@/lib/supabase/server";
 import { statusInfo } from "@/lib/status";
@@ -52,7 +53,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
     supabase
       .from("vehicles")
       .select(
-        "id, public_id, placa, brand, model, year, mileage, body_type, status, created_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
+        "id, public_id, placa, brand, model, year, mileage, body_type, status, created_at, received_at, customer:customers(name, whatsapp, email), creator:profiles(name, email)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -112,6 +113,10 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
             Orden #{orderNo} <span className="mx-1 text-slate-600">|</span> Cliente: {v.customer?.name ?? "—"}
             <span className="mx-1 text-slate-600">|</span> Placa: {v.placa}
           </p>
+          <p className="text-sm text-slate-400">
+            Recibido el <strong className="text-ink">{formatFecha(v.received_at)}</strong> a las{" "}
+            <strong className="text-ink">{formatHora(v.received_at)}</strong>
+          </p>
         </section>
       )}
 
@@ -125,6 +130,9 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
             </p>
             <p className="text-sm text-slate-400">Orden #{orderNo}</p>
+            <p className="text-sm text-slate-400">
+              <span aria-hidden>🕒 </span>Recibido: <span className="text-ink">{formatFechaHora(v.received_at)}</span>
+            </p>
           </div>
         </div>
         <span className={`self-start rounded-full px-3 py-1.5 text-sm font-medium ring-1 sm:self-center ${s.tone}`}>
@@ -220,11 +228,7 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               <Item label="Kilometraje" value={v.mileage != null ? `${v.mileage.toLocaleString("es-CO")} km` : "—"} />
               <Item
                 label="Ingresó"
-                value={new Date(v.created_at).toLocaleString("es-CO", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: "America/Bogota",
-                })}
+                value={formatFechaHora(v.received_at)}
               />
               <Item label="Recibió" value={v.creator?.name || v.creator?.email || "—"} />
             </dl>
