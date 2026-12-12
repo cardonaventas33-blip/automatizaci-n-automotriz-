@@ -22,6 +22,10 @@ const ACTIONS: Record<string, { label: string; icon: string }> = {
   usuario_creado: { label: "Se creó una cuenta", icon: "🆕" },
   usuario_activado: { label: "Activó una cuenta", icon: "✅" },
   usuario_desactivado: { label: "Desactivó una cuenta", icon: "⛔" },
+  lavado_creado: { label: "Registró un lavado", icon: "🧽" },
+  lavado_estado: { label: "Cambió el estado de un lavado", icon: "🚿" },
+  combo_creado: { label: "Creó un combo de lavado", icon: "➕" },
+  combo_editado: { label: "Editó un combo de lavado", icon: "✏️" },
   cliente_respondio: { label: "El cliente respondió los servicios", icon: "🙋" },
   rol_cambiado: { label: "Cambió un rol", icon: "🛡️" },
   nombre_cambiado: { label: "Cambió un nombre", icon: "✏️" },
@@ -34,6 +38,7 @@ const FILTERS = [
   { value: "annotation", label: "Marcas" },
   { value: "customer", label: "Clientes" },
   { value: "user", label: "Cuentas" },
+  { value: "wash", label: "Lavados" },
 ];
 
 type SearchParams = Promise<{ tipo?: string | string[] }>;

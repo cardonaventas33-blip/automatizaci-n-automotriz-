@@ -233,6 +233,32 @@ export type Database = {
           },
         ];
       };
+      wash_combos: {
+        Row: { id: string; name: string; description: string; price: number; active: boolean; sort: number; created_at: string };
+        Insert: { id?: string; name: string; description?: string; price: number; active?: boolean; sort?: number; created_at?: string };
+        Update: { id?: string; name?: string; description?: string; price?: number; active?: boolean; sort?: number; created_at?: string };
+        Relationships: [];
+      };
+      wash_orders: {
+        Row: {
+          id: string; placa: string; customer_name: string; whatsapp: string; combo_id: string | null;
+          combo_name: string; price: number; status: "en_espera" | "lavando" | "listo" | "entregado";
+          note: string; created_by: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; placa: string; customer_name?: string; whatsapp?: string; combo_id?: string | null;
+          combo_name: string; price: number; status?: "en_espera" | "lavando" | "listo" | "entregado";
+          note?: string; created_by?: string | null; created_at?: string;
+        };
+        Update: {
+          id?: string; placa?: string; customer_name?: string; whatsapp?: string; combo_id?: string | null;
+          combo_name?: string; price?: number; status?: "en_espera" | "lavando" | "listo" | "entregado";
+          note?: string; created_by?: string | null; created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "wash_orders_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ];
+      };
       service_items: {
         Row: {
           approval: "pendiente" | "aprobado" | "rechazado";

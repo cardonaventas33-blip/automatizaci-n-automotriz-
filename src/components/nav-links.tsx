@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const LINKS = [
   { href: "/dashboard", label: "Panel de control", short: "Panel" },
   { href: "/vehicle/new", label: "Recepción y diagnóstico 3D", short: "Recepción" },
+  { href: "/lavado", label: "Lavado", short: "Lavado" },
 ];
 
 const ADMIN_LINKS = [

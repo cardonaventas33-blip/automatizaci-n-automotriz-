@@ -130,3 +130,9 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Se guarda con la función segura respond_services (solo cambia servicios de ESE carro). Migración 0007.
 - El asesor ve en la ficha: Aprobado / Rechazado / Sin respuesta, y una nota "El cliente respondió..." en el historial y en Actividad.
 - Pendiente: precios y total (punto 4), lavado (punto 5, falta lista de combos), WhatsApp automático (punto 3).
+
+## Pestaña Lavado (punto 5)
+- /lavado (en el menú junto a Recepción): placa, cliente y WhatsApp opcionales, elegir combo, nota. Lista del día con estados En espera → Lavando → Listo → Entregado, total del día y botón "Avisar por WhatsApp" cuando está listo.
+- Combos editables solo por el admin (nombre, qué incluye, precio, ocultar). Iniciales: Lavada sencilla $25.000, Combo 1 $50.000, Combo 2 $70.000 (contenido por definir).
+- El precio se toma de la base de datos (no del navegador) y queda copiado en cada lavado. Migración 0008. Actividad registra lavados y cambios de combos.
+- Pendiente del usuario: completar qué incluye el Combo 2 y si hay más combos (lo puede hacer él mismo como admin).
