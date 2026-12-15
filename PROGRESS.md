@@ -185,3 +185,7 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Recepcion: boton "Leer placa con foto". Usa Tesseract.js dentro del celular (gratis; la foto no se guarda ni se envia). Descarga el lector una vez (~3 MB) desde un servidor publico.
 - Busca sola la placa amarilla; si no, lee toda la foto; si falla, la persona encierra la placa con el dedo. Siempre pide confirmar la placa leida.
 - Placas blancas (servicio publico) y de moto se leen peor: confirmar o corregir a mano.
+
+## Firma mejorada y visible para el cliente
+- Firma: trazo suave tipo lapicero (curvas + grosor segun velocidad). Arreglado: el recuadro se medía durante la animación de apertura y el trazo salía corrido/cortado.
+- Seguimiento publico: seccion "Tus firmas" (al recibir y al entregar, de la visita actual) y aparecen en la linea de tiempo. Migracion 0011 (get_tracking devuelve signatures).

@@ -100,7 +100,6 @@ function SignatureDialog({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
-  const last = useRef<{ x: number; y: number } | null>(null);
   const [inked, setInked] = useState(false);
   const [name, setName] = useState(defaultName);
   const [error, setError] = useState<string | null>(null);
@@ -110,9 +109,9 @@ function SignatureDialog({
   useEffect(() => {
     const c = canvasRef.current!;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
-    const rect = c.getBoundingClientRect();
-    c.width = Math.round(rect.width * ratio);
-    c.height = Math.round(rect.height * ratio);
+    // offsetWidth = tamaño real, sin contar la animación de apertura (que encoge el recuadro un instante).
+    c.width = Math.round(c.offsetWidth * ratio);
+    c.height = Math.round(c.offsetHeight * ratio);
     const ctx = c.getContext("2d")!;
     ctx.scale(ratio, ratio);
     ctx.lineCap = "round";
@@ -124,34 +123,76 @@ function SignatureDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  const point = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  // Trazo tipo lapicero: curvas suaves y la línea se adelgaza cuando el dedo va rápido.
+  type Pt = { x: number; y: number; t: number };
+  type Stroke = { last: Pt; mid: { x: number; y: number }; w: number; v: number };
+  const stroke = useRef<Stroke | null>(null);
+  const INK = "#0f172a";
+  const MAX_W = 3.4;
+  const MIN_W = 1.1;
+
+  // Convierte la posición del dedo a coordenadas del recuadro (aunque esté animándose o con zoom).
+  const toPt = (e: { clientX: number; clientY: number; timeStamp: number }, r: DOMRect): Pt => {
+    const c = canvasRef.current!;
+    return {
+      x: ((e.clientX - r.left) * c.offsetWidth) / r.width,
+      y: ((e.clientY - r.top) * c.offsetHeight) / r.height,
+      t: e.timeStamp,
+    };
   };
   const down = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    const p = toPt(e, e.currentTarget.getBoundingClientRect());
     drawing.current = true;
-    last.current = point(e);
+    stroke.current = { last: p, mid: { x: p.x, y: p.y }, w: MAX_W * 0.8, v: 0 };
     const ctx = e.currentTarget.getContext("2d")!;
     ctx.beginPath();
-    ctx.arc(last.current.x, last.current.y, 1.2, 0, Math.PI * 2);
-    ctx.fillStyle = "#0f172a";
+    ctx.arc(p.x, p.y, MAX_W * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = INK;
     ctx.fill();
   };
   const move = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing.current || !last.current) return;
-    const p = point(e);
+    if (!drawing.current || !stroke.current) return;
+    const r = e.currentTarget.getBoundingClientRect();
     const ctx = e.currentTarget.getContext("2d")!;
-    ctx.beginPath();
-    ctx.moveTo(last.current.x, last.current.y);
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-    last.current = p;
-    setInked(true);
+    // Los celulares agrupan varios puntos por evento: los usamos todos para que la curva salga fina.
+    const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
+    for (const ev of events.length ? events : [e.nativeEvent]) {
+      const s: Stroke = stroke.current;
+      const p = toPt(ev, r);
+      const dist = Math.hypot(p.x - s.last.x, p.y - s.last.y);
+      if (dist < 1.5) continue;
+      const dt = Math.max(1, p.t - s.last.t);
+      const v = 0.7 * s.v + 0.3 * (dist / dt);
+      const target = Math.max(MIN_W, Math.min(MAX_W, MAX_W - v * 1.3));
+      const w = s.w + (target - s.w) * 0.35;
+      const mid: Stroke["mid"] = { x: (s.last.x + p.x) / 2, y: (s.last.y + p.y) / 2 };
+      ctx.beginPath();
+      ctx.moveTo(s.mid.x, s.mid.y);
+      ctx.quadraticCurveTo(s.last.x, s.last.y, mid.x, mid.y);
+      ctx.lineWidth = w;
+      ctx.strokeStyle = INK;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      stroke.current = { last: p, mid, w, v };
+    }
+    if (!inked) setInked(true);
   };
   const up = () => {
+    const s = stroke.current;
+    const ctx = canvasRef.current?.getContext("2d");
+    // Termina la curva hasta el último punto.
+    if (s && ctx) {
+      ctx.beginPath();
+      ctx.moveTo(s.mid.x, s.mid.y);
+      ctx.lineTo(s.last.x, s.last.y);
+      ctx.lineWidth = s.w;
+      ctx.stroke();
+    }
     drawing.current = false;
-    last.current = null;
+    stroke.current = null;
   };
   const clear = () => {
     const c = canvasRef.current!;
@@ -197,7 +238,7 @@ function SignatureDialog({
               onPointerMove={move}
               onPointerUp={up}
               onPointerCancel={up}
-              className="h-48 w-full cursor-crosshair touch-none rounded-xl bg-white sm:h-56"
+              className="h-56 w-full cursor-crosshair touch-none rounded-xl bg-white select-none sm:h-64"
             />
             {!inked && (
               <p className="pointer-events-none absolute inset-x-0 bottom-6 mx-6 border-t border-dashed border-slate-300 pt-1 text-center text-xs text-slate-400">

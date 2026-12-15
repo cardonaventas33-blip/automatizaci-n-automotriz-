@@ -42,7 +42,13 @@ type Tracking = {
   }[];
   events: { status: string; note: string; at: string }[];
   photos: { id: string; path: string; at: string; pins: { x: number; y: number; text: string }[] }[];
+  signatures?: { kind: "recepcion" | "entrega"; name: string; image: string; at: string }[];
 };
+
+const SIGN_KIND = {
+  recepcion: { title: "Firma al recibir", note: "Aceptaste la orden y el estado en que dejaste el vehículo", pending: "" },
+  entrega: { title: "Firma al entregar", note: "Recibiste tu vehículo a conformidad", pending: "La firmas cuando recojas tu vehículo" },
+} as const;
 
 export default function PublicTrackingPage({ params }: { params: Params }) {
   return (
@@ -88,6 +94,7 @@ async function Tracking({ params }: { params: Params }) {
     for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
 
+  const signatures = (t.signatures ?? []).filter((g) => g.image?.startsWith("data:image/png;base64,"));
   const current = statusInfo(t.status);
   const stepIndex = STATUSES.findIndex((s) => s.value === t.status);
   const car = [t.brand, t.model, t.year].filter(Boolean).join(" ");
@@ -95,6 +102,7 @@ async function Tracking({ params }: { params: Params }) {
   const timeline = [
     ...t.events.map((e) => ({ title: statusInfo(e.status).label, note: e.note, at: e.at })),
     { title: "Recibido en el taller", note: "", at: t.received_at },
+    ...signatures.map((g) => ({ title: `✍️ ${SIGN_KIND[g.kind].title}`, note: g.name, at: g.at })),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
   return (
@@ -247,6 +255,45 @@ async function Tracking({ params }: { params: Params }) {
           ))}
         </ol>
       </section>
+
+      {signatures.length > 0 && (
+        <section className={card}>
+          <div className={cardHeader}>
+            <h2 className={cardTitle}>Tus firmas</h2>
+            <p className={cardSubtitle}>Constancia de lo que firmaste en el taller</p>
+          </div>
+          <ul className="grid gap-3 p-5 sm:grid-cols-2">
+            {(["recepcion", "entrega"] as const).map((k) => {
+              const g = signatures.find((x) => x.kind === k);
+              if (!g && !SIGN_KIND[k].pending) return null;
+              return (
+                <li key={k} className="flex flex-col gap-2 rounded-xl border border-line bg-panel-2 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="font-semibold text-ink">{SIGN_KIND[k].title}</p>
+                    {g ? (
+                      <span className="rounded-full bg-ok/10 px-2 py-0.5 text-[11px] font-semibold text-ok ring-1 ring-ok/40">✓ Firmado</span>
+                    ) : (
+                      <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold text-slate-400 ring-1 ring-line">Pendiente</span>
+                    )}
+                  </div>
+                  {g ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={g.image} alt={`Firma de ${g.name}`} className="h-28 w-full rounded-lg bg-white object-contain p-1" />
+                      <p className="text-sm break-words text-ink [overflow-wrap:anywhere]">{g.name}</p>
+                      <p className="text-xs text-slate-400">
+                        {SIGN_KIND[k].note} · {formatDate(g.at)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-sm text-slate-400">{SIGN_KIND[k].pending}</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {tallerWhatsapp && (
         <a
