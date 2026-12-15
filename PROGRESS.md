@@ -180,3 +180,8 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 - Ficha del carro: "Firmas del cliente" al recibir y al entregar, firmando con el dedo. Las firmas no se pueden editar ni borrar; se muestran las de la visita actual (desde received_at).
 - Lavado: elegir lavador al registrar o en cada lavado; para "Empezar lavado" se exige lavador si hay lavadores en la lista.
 - Migracion 0010. Actividad: personal_creado/editado, firma_recepcion/entrega, servicio_hecho.
+
+## Lector de placa gratis
+- Recepcion: boton "Leer placa con foto". Usa Tesseract.js dentro del celular (gratis; la foto no se guarda ni se envia). Descarga el lector una vez (~3 MB) desde un servidor publico.
+- Busca sola la placa amarilla; si no, lee toda la foto; si falla, la persona encierra la placa con el dedo. Siempre pide confirmar la placa leida.
+- Placas blancas (servicio publico) y de moto se leen peor: confirmar o corregir a mano.

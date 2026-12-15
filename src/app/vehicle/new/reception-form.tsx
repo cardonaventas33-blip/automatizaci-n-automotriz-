@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CarViewer } from "@/components/car3d/car-viewer";
 import { BODY_TYPES, isValidPlaca, normalizePlaca } from "@/lib/normalize";
+import { PlateScanner } from "./plate-scanner";
 import { COMPONENTS, type OrderItem } from "@/lib/services";
 import { btnGhost, btnPrimary, card, cardHeader, cardSubtitle, cardTitle, input, label } from "@/lib/ui";
 import {
@@ -106,9 +107,12 @@ export function ReceptionForm() {
         <div className="flex flex-col gap-5 p-5">
           {/* Placa */}
           <div className="flex flex-col gap-2">
-            <label htmlFor="placa" className={label}>
-              Placa del vehículo
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label htmlFor="placa" className={label}>
+                Placa del vehículo
+              </label>
+              <PlateScanner onPlate={(p) => setPlaca(p)} />
+            </div>
             <div className="relative">
               <input
                 ref={placaRef}
