@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { btnGhost, btnPrimary, card, cardHeader, cardSubtitle, cardTitle, input, label } from "@/lib/ui";
-import { createWash, saveCombo, setWashStatus } from "./actions";
+import type { Worker } from "@/lib/workers";
+import { createWash, saveCombo, setWasher, setWashStatus } from "./actions";
 
 export type Combo = { id: string; name: string; description: string; price: number; active: boolean };
 export type WashOrder = {
@@ -15,6 +16,7 @@ export type WashOrder = {
   status: "en_espera" | "lavando" | "listo" | "entregado";
   note: string;
   created_at: string;
+  washer_id: string | null;
 };
 
 const money = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
@@ -29,8 +31,9 @@ const STATUS: Record<WashOrder["status"], { label: string; chip: string; next?: 
 
 // ---------------- Formulario: nuevo lavado ----------------
 
-export function WashForm({ combos }: { combos: Combo[] }) {
+export function WashForm({ combos, washers }: { combos: Combo[]; washers: Worker[] }) {
   const [comboId, setComboId] = useState<string | null>(null);
+  const activeWashers = washers.filter((w) => w.active);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const [formKey, setFormKey] = useState(0);
@@ -44,6 +47,7 @@ export function WashForm({ combos }: { combos: Combo[] }) {
         whatsapp: String(fd.get("whatsapp") ?? ""),
         note: String(fd.get("note") ?? ""),
         comboId: comboId ?? "",
+        washerId: String(fd.get("washerId") ?? "") || null,
       });
       if (res.ok) {
         setMsg({ ok: true, text: "Lavado registrado ✓" });
@@ -118,6 +122,18 @@ export function WashForm({ combos }: { combos: Combo[] }) {
           })}
         </fieldset>
 
+        {activeWashers.length > 0 && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="w-washer" className={label}>Lavador</label>
+            <select id="w-washer" name="washerId" defaultValue="" className={input}>
+              <option value="">🧽 Elegir después…</option>
+              {activeWashers.map((w) => (
+                <option key={w.id} value={w.id}>{w.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <label htmlFor="w-note" className={label}>Nota (opcional)</label>
           <input id="w-note" name="note" placeholder="Ej. tiene mucho barro" className={input} maxLength={200} />
@@ -134,7 +150,9 @@ export function WashForm({ combos }: { combos: Combo[] }) {
 
 // ---------------- Lista del día ----------------
 
-export function WashList({ orders, since }: { orders: WashOrder[]; since: string }) {
+export function WashList({ orders, since, washers }: { orders: WashOrder[]; since: string; washers: Worker[] }) {
+  const activeWashers = washers.filter((w) => w.active);
+  const washerName = (id: string | null) => washers.find((w) => w.id === id)?.name;
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -149,6 +167,16 @@ export function WashList({ orders, since }: { orders: WashOrder[]; since: string
     setError(null);
     start(async () => {
       const res = await setWashStatus({ id, status });
+      if (!res.ok) setError(res.error);
+      setBusy(null);
+    });
+  };
+
+  const assign = (id: string, washerId: string) => {
+    setBusy(id);
+    setError(null);
+    start(async () => {
+      const res = await setWasher({ id, washerId: washerId || null });
       if (!res.ok) setError(res.error);
       setBusy(null);
     });
@@ -178,6 +206,32 @@ export function WashList({ orders, since }: { orders: WashOrder[]; since: string
             {o.note && ` · ${o.note}`}
           </p>
         </div>
+        {/* Quién lava: se puede cambiar hasta que se entrega. */}
+        {o.status === "entregado" ? (
+          washerName(o.washer_id) && <p className="text-xs text-slate-400">🧽 Lavó: {washerName(o.washer_id)}</p>
+        ) : (
+          (activeWashers.length > 0 || o.washer_id) && (
+            <div className="flex items-center gap-2">
+              <label htmlFor={`lav-${o.id}`} className="shrink-0 text-xs text-slate-400">🧽 Lavador</label>
+              <select
+                id={`lav-${o.id}`}
+                value={o.washer_id ?? ""}
+                disabled={pending && busy === o.id}
+                onChange={(e) => assign(o.id, e.target.value)}
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-sm text-slate-100 outline-none focus:border-accent"
+              >
+                <option value="">Elegir…</option>
+                {washers
+                  .filter((w) => w.active || w.id === o.washer_id)
+                  .map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )
+        )}
         {(st.next || wa) && (
           <div className="flex flex-wrap gap-2">
             {st.next && (

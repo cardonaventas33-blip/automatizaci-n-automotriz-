@@ -173,3 +173,10 @@ Página publicada: https://automatizaci-n-automotriz.vercel.app
 
 ## Foto en el Panel de control
 - Cada tarjeta del panel muestra la primera foto del carro junto a la placa (enlace privado temporal de 1 hora). Si no tiene foto, sale un dibujo de carro con "Sin foto".
+
+## Firmas, tecnicos y lavadores
+- /admin/personal (solo admin): lista de tecnicos y lavadores (solo nombres, sin cuenta). Se pueden desactivar.
+- Ficha del carro: cada servicio tiene "Elegir tecnico" y "Marcar hecho" (exige tecnico; guarda fecha). Los rechazados por el cliente no lo muestran.
+- Ficha del carro: "Firmas del cliente" al recibir y al entregar, firmando con el dedo. Las firmas no se pueden editar ni borrar; se muestran las de la visita actual (desde received_at).
+- Lavado: elegir lavador al registrar o en cada lavado; para "Empezar lavado" se exige lavador si hay lavadores en la lista.
+- Migracion 0010. Actividad: personal_creado/editado, firma_recepcion/entrega, servicio_hecho.

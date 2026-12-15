@@ -233,6 +233,30 @@ export type Database = {
           },
         ];
       };
+      workers: {
+        Row: { id: string; name: string; trade: "tecnico" | "lavador"; active: boolean; created_at: string };
+        Insert: { id?: string; name: string; trade: "tecnico" | "lavador"; active?: boolean; created_at?: string };
+        Update: { id?: string; name?: string; trade?: "tecnico" | "lavador"; active?: boolean; created_at?: string };
+        Relationships: [];
+      };
+      vehicle_signatures: {
+        Row: {
+          id: string; vehicle_id: string; kind: "recepcion" | "entrega"; signer_name: string; image: string;
+          signed_by: string | null; created_at: string;
+        };
+        Insert: {
+          id?: string; vehicle_id: string; kind: "recepcion" | "entrega"; signer_name: string; image: string;
+          signed_by?: string | null; created_at?: string;
+        };
+        Update: {
+          id?: string; vehicle_id?: string; kind?: "recepcion" | "entrega"; signer_name?: string; image?: string;
+          signed_by?: string | null; created_at?: string;
+        };
+        Relationships: [
+          { foreignKeyName: "vehicle_signatures_signed_by_fkey"; columns: ["signed_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+          { foreignKeyName: "vehicle_signatures_vehicle_id_fkey"; columns: ["vehicle_id"]; isOneToOne: false; referencedRelation: "vehicles"; referencedColumns: ["id"] },
+        ];
+      };
       wash_combos: {
         Row: { id: string; name: string; description: string; price: number; active: boolean; sort: number; created_at: string };
         Insert: { id?: string; name: string; description?: string; price: number; active?: boolean; sort?: number; created_at?: string };
@@ -243,19 +267,20 @@ export type Database = {
         Row: {
           id: string; placa: string; customer_name: string; whatsapp: string; combo_id: string | null;
           combo_name: string; price: number; status: "en_espera" | "lavando" | "listo" | "entregado";
-          note: string; created_by: string | null; created_at: string;
+          note: string; created_by: string | null; created_at: string; washer_id: string | null;
         };
         Insert: {
           id?: string; placa: string; customer_name?: string; whatsapp?: string; combo_id?: string | null;
           combo_name: string; price: number; status?: "en_espera" | "lavando" | "listo" | "entregado";
-          note?: string; created_by?: string | null; created_at?: string;
+          note?: string; created_by?: string | null; created_at?: string; washer_id?: string | null;
         };
         Update: {
           id?: string; placa?: string; customer_name?: string; whatsapp?: string; combo_id?: string | null;
           combo_name?: string; price?: number; status?: "en_espera" | "lavando" | "listo" | "entregado";
-          note?: string; created_by?: string | null; created_at?: string;
+          note?: string; created_by?: string | null; created_at?: string; washer_id?: string | null;
         };
         Relationships: [
+          { foreignKeyName: "wash_orders_washer_id_fkey"; columns: ["washer_id"]; isOneToOne: false; referencedRelation: "workers"; referencedColumns: ["id"] },
           { foreignKeyName: "wash_orders_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ];
       };
@@ -266,11 +291,13 @@ export type Database = {
           created_at: string;
           created_by: string | null;
           done: boolean;
+          done_at: string | null;
           id: string;
           note: string;
           responded_at: string | null;
           service: string;
           service_label: string;
+          technician_id: string | null;
           vehicle_id: string;
         };
         Insert: {
@@ -278,10 +305,12 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           done?: boolean;
+          done_at?: string | null;
           id?: string;
           note?: string;
           service: string;
           service_label: string;
+          technician_id?: string | null;
           vehicle_id: string;
         };
         Update: {
@@ -289,13 +318,16 @@ export type Database = {
           created_at?: string;
           created_by?: string | null;
           done?: boolean;
+          done_at?: string | null;
           id?: string;
           note?: string;
           service?: string;
           service_label?: string;
+          technician_id?: string | null;
           vehicle_id?: string;
         };
         Relationships: [
+          { foreignKeyName: "service_items_technician_id_fkey"; columns: ["technician_id"]; isOneToOne: false; referencedRelation: "workers"; referencedColumns: ["id"] },
           {
             foreignKeyName: "service_items_vehicle_id_fkey";
             columns: ["vehicle_id"];

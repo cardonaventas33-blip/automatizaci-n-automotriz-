@@ -12,7 +12,10 @@ import { statusInfo } from "@/lib/status";
 import { card, cardHeader, cardSubtitle, cardTitle } from "@/lib/ui";
 import { OrderViewer } from "./order-viewer";
 import { PhotosCard, type PhotoThumb } from "./photos-card";
+import { ServiceWork } from "./service-work";
+import { SignaturesCard, type SignatureView } from "./signatures-card";
 import { VehicleActions } from "./vehicle-actions";
+import type { Worker } from "@/lib/workers";
 
 export const metadata: Metadata = {
   title: "Ficha del vehículo · Seguimiento Taller",
@@ -21,7 +24,13 @@ export const metadata: Metadata = {
 type Params = Promise<{ id: string }>;
 type Search = Promise<{ creada?: string | string[] }>;
 
-export default function VehiclePage({ params, searchParams }: { params: Params; searchParams: Search }) {
+export default function VehiclePage({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
   return (
     <div className="flex flex-1 flex-col">
       <Suspense fallback={<AppHeaderSkeleton />}>
@@ -34,7 +43,9 @@ export default function VehiclePage({ params, searchParams }: { params: Params; 
         >
           ← Volver al panel
         </Link>
-        <Suspense fallback={<div className="h-72 animate-pulse rounded-2xl bg-panel" />}>
+        <Suspense
+          fallback={<div className="h-72 animate-pulse rounded-2xl bg-panel" />}
+        >
           <VehicleDetail params={params} searchParams={searchParams} />
         </Suspense>
       </main>
@@ -42,14 +53,26 @@ export default function VehiclePage({ params, searchParams }: { params: Params; 
   );
 }
 
-async function VehicleDetail({ params, searchParams }: { params: Params; searchParams: Search }) {
+async function VehicleDetail({
+  params,
+  searchParams,
+}: {
+  params: Params;
+  searchParams: Search;
+}) {
   await requireStaff();
   const { id } = await params;
   const { creada } = await searchParams;
   if (!z.string().uuid().safeParse(id).success) notFound();
 
   const supabase = await createClient();
-  const [{ data: v }, { data: items }, { data: photoRows }, { data: events }] = await Promise.all([
+  const [
+    { data: v },
+    { data: items },
+    { data: photoRows },
+    { data: events },
+    { data: techRows },
+  ] = await Promise.all([
     supabase
       .from("vehicles")
       .select(
@@ -59,7 +82,9 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       .maybeSingle(),
     supabase
       .from("service_items")
-      .select("id, component, service_label, note, done, approval, responded_at, created_at")
+      .select(
+        "id, component, service_label, note, done, done_at, technician_id, approval, responded_at, created_at",
+      )
       .eq("vehicle_id", id)
       .order("created_at"),
     supabase
@@ -72,9 +97,35 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
       .select("id, status, note, created_at, actor:profiles(name, email)")
       .eq("vehicle_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("workers")
+      .select("id, name, trade, active")
+      .eq("trade", "tecnico")
+      .order("name"),
   ]);
 
   if (!v) notFound();
+
+  // Firmas de ESTA visita (desde la última recepción).
+  const { data: sigRows } = await supabase
+    .from("vehicle_signatures")
+    .select(
+      "kind, signer_name, image, created_at, collector:profiles(name, email)",
+    )
+    .eq("vehicle_id", v.id)
+    .gte("created_at", v.received_at)
+    .order("created_at", { ascending: false });
+  const signatures: SignatureView[] = (sigRows ?? []).map((r) => ({
+    kind: r.kind,
+    signerName: r.signer_name,
+    image: r.image,
+    when: formatFechaHora(r.created_at),
+    collectedBy: r.collector?.name || r.collector?.email || "—",
+  }));
+  const technicians: Worker[] = (techRows ?? []).map((t) => ({
+    ...t,
+    trade: "tecnico" as const,
+  }));
 
   // Las fotos son privadas: se muestran con enlaces temporales (1 hora).
   const photoList = photoRows ?? [];
@@ -110,32 +161,41 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
             ¡Orden de servicio generada con éxito!
           </h1>
           <p className="text-sm text-slate-400">
-            Orden #{orderNo} <span className="mx-1 text-slate-600">|</span> Cliente: {v.customer?.name ?? "—"}
+            Orden #{orderNo} <span className="mx-1 text-slate-600">|</span>{" "}
+            Cliente: {v.customer?.name ?? "—"}
             <span className="mx-1 text-slate-600">|</span> Placa: {v.placa}
           </p>
           <p className="text-sm text-slate-400">
-            Recibido el <strong className="text-ink">{formatFecha(v.received_at)}</strong> a las{" "}
+            Recibido el{" "}
+            <strong className="text-ink">{formatFecha(v.received_at)}</strong> a
+            las{" "}
             <strong className="text-ink">{formatHora(v.received_at)}</strong>
           </p>
         </section>
       )}
 
-      <section className={`${card} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}>
+      <section
+        className={`${card} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between`}
+      >
         <div className="flex items-center gap-4">
           <p className="rounded-lg bg-accent px-3 py-1 font-display text-2xl font-semibold tracking-wider text-white sm:text-3xl">
             {v.placa}
           </p>
           <div>
             <p className="font-display text-lg font-semibold text-ink">
-              {[v.brand, v.model, v.year].filter(Boolean).join(" ") || "Sin datos del vehículo"}
+              {[v.brand, v.model, v.year].filter(Boolean).join(" ") ||
+                "Sin datos del vehículo"}
             </p>
             <p className="text-sm text-slate-400">Orden #{orderNo}</p>
             <p className="text-sm text-slate-400">
-              <span aria-hidden>🕒 </span>Recibido: <span className="text-ink">{formatFechaHora(v.received_at)}</span>
+              <span aria-hidden>🕒 </span>Recibido:{" "}
+              <span className="text-ink">{formatFechaHora(v.received_at)}</span>
             </p>
           </div>
         </div>
-        <span className={`self-start rounded-full px-3 py-1.5 text-sm font-medium ring-1 sm:self-center ${s.tone}`}>
+        <span
+          className={`self-start rounded-full px-3 py-1.5 text-sm font-medium ring-1 sm:self-center ${s.tone}`}
+        >
           {s.label}
         </span>
       </section>
@@ -147,6 +207,17 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
         status={v.status}
         customerName={v.customer?.name ?? null}
         customerWhatsapp={v.customer?.whatsapp ?? null}
+      />
+
+      <SignaturesCard
+        vehicleId={v.id}
+        customerName={v.customer?.name ?? null}
+        signatures={signatures}
+        highlight={
+          v.status === "listo_entrega" || v.status === "entregado"
+            ? "entrega"
+            : "recepcion"
+        }
       />
 
       <PhotosCard vehicleId={v.id} photos={photos} />
@@ -165,39 +236,61 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               </p>
             </div>
             {services.length === 0 ? (
-              <p className="p-5 text-sm text-slate-400">Esta orden todavía no tiene servicios marcados.</p>
+              <p className="p-5 text-sm text-slate-400">
+                Esta orden todavía no tiene servicios marcados.
+              </p>
             ) : (
               <ol className="flex flex-col gap-2 p-5">
                 {services.map((it, n) => (
-                  <li key={it.id} className="flex items-center gap-3 rounded-lg border border-line bg-panel-2 px-3 py-2.5">
-                    <span className="text-sm text-slate-500 tabular-nums">{n + 1}.</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-ink">{it.service_label}</p>
-                      <p className="text-xs text-slate-400">
-                        {COMPONENTS.find((c) => c.key === it.component)?.title ?? it.component}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 flex-col items-end gap-1">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                          it.approval === "aprobado"
-                            ? "bg-ok/10 text-ok ring-ok/40"
+                  <li
+                    key={it.id}
+                    className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel-2 px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className="text-sm text-slate-500 tabular-nums">
+                        {n + 1}.
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium text-ink">
+                          {it.service_label}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          {COMPONENTS.find((c) => c.key === it.component)
+                            ?.title ?? it.component}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
+                            it.approval === "aprobado"
+                              ? "bg-ok/10 text-ok ring-ok/40"
+                              : it.approval === "rechazado"
+                                ? "bg-red-500/10 text-red-400 ring-red-400/40"
+                                : "text-slate-400 ring-line"
+                          }`}
+                          title={
+                            it.responded_at
+                              ? `Respondió: ${formatDate(it.responded_at)}`
+                              : undefined
+                          }
+                        >
+                          {it.approval === "aprobado"
+                            ? "✓ Aprobado"
                             : it.approval === "rechazado"
-                              ? "bg-red-500/10 text-red-400 ring-red-400/40"
-                              : "text-slate-400 ring-line"
-                        }`}
-                        title={it.responded_at ? `Respondió: ${formatDate(it.responded_at)}` : undefined}
-                      >
-                        {it.approval === "aprobado"
-                          ? "✓ Aprobado"
-                          : it.approval === "rechazado"
-                            ? "✗ Rechazado"
-                            : "Sin respuesta"}
-                      </span>
-                      <span className={`text-xs ${it.done ? "text-ok" : "text-slate-500"}`}>
-                        {it.done ? "✓ Hecho" : "Pendiente"}
-                      </span>
+                              ? "✗ Rechazado"
+                              : "Sin respuesta"}
+                        </span>
+                      </div>
                     </div>
+                    {it.approval !== "rechazado" && (
+                      <ServiceWork
+                        serviceId={it.id}
+                        technicianId={it.technician_id}
+                        done={it.done}
+                        doneAt={it.done_at ? formatFechaHora(it.done_at) : null}
+                        technicians={technicians}
+                      />
+                    )}
                   </li>
                 ))}
               </ol>
@@ -212,10 +305,14 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
               <dl className="grid gap-y-3 p-5 text-sm">
                 <Item label="Nombre" value={v.customer.name} />
                 <Item label="WhatsApp" value={`+${v.customer.whatsapp}`} />
-                {v.customer.email && <Item label="Correo" value={v.customer.email} />}
+                {v.customer.email && (
+                  <Item label="Correo" value={v.customer.email} />
+                )}
               </dl>
             ) : (
-              <p className="p-5 text-sm text-slate-400">Sin cliente asociado.</p>
+              <p className="p-5 text-sm text-slate-400">
+                Sin cliente asociado.
+              </p>
             )}
           </section>
 
@@ -225,12 +322,19 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 p-5 text-sm">
               <Item label="Carrocería" value={v.body_type || "—"} />
-              <Item label="Kilometraje" value={v.mileage != null ? `${v.mileage.toLocaleString("es-CO")} km` : "—"} />
               <Item
-                label="Ingresó"
-                value={formatFechaHora(v.received_at)}
+                label="Kilometraje"
+                value={
+                  v.mileage != null
+                    ? `${v.mileage.toLocaleString("es-CO")} km`
+                    : "—"
+                }
               />
-              <Item label="Recibió" value={v.creator?.name || v.creator?.email || "—"} />
+              <Item label="Ingresó" value={formatFechaHora(v.received_at)} />
+              <Item
+                label="Recibió"
+                value={v.creator?.name || v.creator?.email || "—"}
+              />
             </dl>
           </section>
 
@@ -242,24 +346,39 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
             <ol className="flex flex-col gap-4 p-5">
               {(events ?? []).map((e) => (
                 <li key={e.id} className="relative border-l-2 border-line pl-4">
-                  <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-accent" aria-hidden />
-                  <p className="text-sm font-medium text-ink">{statusInfo(e.status).label}</p>
+                  <span
+                    className="absolute top-1 -left-[7px] size-3 rounded-full bg-accent"
+                    aria-hidden
+                  />
+                  <p className="text-sm font-medium text-ink">
+                    {statusInfo(e.status).label}
+                  </p>
                   {e.note && <p className="text-sm text-slate-300">{e.note}</p>}
                   <p className="text-xs text-slate-500">
-                    {e.actor?.name || e.actor?.email || "Cliente"} · {formatDate(e.created_at)}
+                    {e.actor?.name || e.actor?.email || "Cliente"} ·{" "}
+                    {formatDate(e.created_at)}
                   </p>
                 </li>
               ))}
               <li className="relative border-l-2 border-line pl-4">
-                <span className="absolute top-1 -left-[7px] size-3 rounded-full bg-slate-500" aria-hidden />
-                <p className="text-sm font-medium text-ink">Recibido en el taller</p>
-                <p className="text-xs text-slate-500">{formatDate(v.created_at)}</p>
+                <span
+                  className="absolute top-1 -left-[7px] size-3 rounded-full bg-slate-500"
+                  aria-hidden
+                />
+                <p className="text-sm font-medium text-ink">
+                  Recibido en el taller
+                </p>
+                <p className="text-xs text-slate-500">
+                  {formatDate(v.created_at)}
+                </p>
               </li>
             </ol>
           </section>
         </div>
 
-        <section className={`${card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:self-start`}>
+        <section
+          className={`${card} flex flex-col overflow-hidden lg:sticky lg:top-24 lg:self-start`}
+        >
           <div className={cardHeader}>
             <h2 className={cardTitle}>Vista 3D de la orden</h2>
             <p className={cardSubtitle}>En naranja: zonas con servicios</p>
@@ -274,7 +393,11 @@ async function VehicleDetail({ params, searchParams }: { params: Params; searchP
 }
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" });
+  return new Date(iso).toLocaleString("es-CO", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "America/Bogota",
+  });
 }
 
 function Item({ label, value }: { label: string; value: string }) {

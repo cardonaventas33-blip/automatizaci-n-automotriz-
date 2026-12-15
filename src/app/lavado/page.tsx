@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppHeader, AppHeaderSkeleton } from "@/components/app-header";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import type { Worker } from "@/lib/workers";
 import { CombosEditor, WashForm, WashList } from "./lavado-ui";
 
 export const metadata: Metadata = {
@@ -37,24 +38,26 @@ function startOfTodayBogota(): string {
 async function LavadoContent() {
   const me = await requireStaff();
   const supabase = await createClient();
-  const [{ data: combos }, { data: orders }] = await Promise.all([
+  const [{ data: combos }, { data: orders }, { data: washers }] = await Promise.all([
     supabase.from("wash_combos").select("id, name, description, price, active, sort").order("sort").order("created_at"),
     supabase
       .from("wash_orders")
-      .select("id, placa, customer_name, whatsapp, combo_name, price, status, note, created_at")
+      .select("id, placa, customer_name, whatsapp, combo_name, price, status, note, created_at, washer_id")
       .or(`created_at.gte.${startOfTodayBogota()},status.neq.entregado`)
       .order("created_at", { ascending: false })
       .limit(200),
+    supabase.from("workers").select("id, name, trade, active").eq("trade", "lavador").order("name"),
   ]);
+  const lavadores: Worker[] = (washers ?? []).map((w) => ({ ...w, trade: "lavador" as const }));
   const all = combos ?? [];
 
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(320px,420px)_1fr]">
       <div className="flex flex-col gap-5">
-        <WashForm combos={all.filter((c) => c.active)} />
+        <WashForm combos={all.filter((c) => c.active)} washers={lavadores} />
         {me.role === "admin" && <CombosEditor combos={all} />}
       </div>
-      <WashList orders={orders ?? []} since={startOfTodayBogota()} />
+      <WashList orders={orders ?? []} since={startOfTodayBogota()} washers={lavadores} />
     </div>
   );
 }

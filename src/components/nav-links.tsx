@@ -12,6 +12,7 @@ const LINKS = [
 
 const ADMIN_LINKS = [
   { href: "/admin/users", label: "Usuarios", short: "Usuarios" },
+  { href: "/admin/personal", label: "Personal", short: "Personal" },
   { href: "/activity", label: "Actividad", short: "Actividad" },
 ];
 
